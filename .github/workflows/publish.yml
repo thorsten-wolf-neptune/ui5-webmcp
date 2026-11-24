@@ -1,0 +1,157 @@
+name: Publish package
+
+# Publishes the npm package via semantic-release + npm trusted publishing (OIDC).
+#   push to main      -> stable release   -> dist-tag `latest` (env: production)
+#   push to next  -> pre-release      -> dist-tag `next` (env: pre-release)
+#
+# No npm PAT. Configure trusted publishers on npmjs.com (see RELEASE.md).
+#
+# Skip with [skip publish] or [skip ci] in the commit subject.
+
+on:
+  push:
+    branches: [main, "next"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  verify:
+    name: Run CI
+    uses: ./.github/workflows/ci.yml
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      (!contains(github.event.head_commit.message, '[skip publish]') && !contains(github.event.head_commit.message, '[skip ci]'))
+    secrets: inherit
+
+  release:
+    name: Release
+    needs: verify
+    runs-on: ubuntu-latest
+    # SAFETY GUARD: a manual workflow_dispatch on next must NEVER publish a
+    # pre-release. Push triggers are always allowed; manual dispatch is only
+    # honored when the workflow is dispatched against `main`.
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'pre-release' }}
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          # semantic-release pushes the `chore(release)` commit + tag with GITHUB_TOKEN.
+          # Ensure Actions has contents: write (workflow permissions above) and that any
+          # branch ruleset allows github-actions[bot] to push release commits/tags.
+          token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          # Required for npm trusted publishing / OIDC
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build
+        run: npm run build
+
+      - name: Release (semantic-release)
+        run: npx semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REF: ${{ github.ref }}
+
+  back-merge:
+    name: Back-merge main into next
+    needs: release
+    if: success() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check if next exists
+        id: check_next
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh api "repos/${{ github.repository }}/branches/next" --silent 2>/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::next exists - proceeding with back-merge"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::next does not exist on remote - back-merge skipped"
+          fi
+
+      - name: Checkout next with full history
+        if: steps.check_next.outputs.exists == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: next
+          fetch-depth: 0
+          persist-credentials: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git identity
+        if: steps.check_next.outputs.exists == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch latest main (post-release)
+        if: steps.check_next.outputs.exists == 'true'
+        run: git fetch origin main
+
+      - name: Attempt back-merge and push
+        id: merge
+        if: steps.check_next.outputs.exists == 'true'
+        continue-on-error: true
+        run: |
+          if git merge-base --is-ancestor origin/main HEAD; then
+            echo "::notice::next already contains main's HEAD - nothing to back-merge"
+            exit 0
+          fi
+          if git merge --no-ff origin/main \
+              -m "chore: sync main into next after stable release [skip ci]"; then
+            git push origin next
+            echo "::notice::Successfully back-merged main into next"
+          else
+            echo "::warning::Merge conflict detected - aborting and falling back to PR"
+            git merge --abort
+            exit 2
+          fi
+
+      - name: Conflict fallback - open PR for manual resolution
+        if: steps.merge.outcome == 'failure' && steps.check_next.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="chore/back-merge-main-into-next-${{ github.run_id }}"
+          git checkout -b "$BRANCH" origin/main
+          git push -u origin "$BRANCH"
+          gh pr create \
+            --base next \
+            --head "$BRANCH" \
+            --title "chore: back-merge main into next (manual conflict resolution needed)" \
+            --body "Auto-generated after the stable release on \`main\`. The automatic back-merge into \`next\` hit a conflict and could not complete.
+
+          **What to do:**
+          1. Open this PR in the browser.
+          2. Click **Resolve conflicts** in the GitHub web editor.
+          3. Resolve, mark resolved, commit.
+          4. Click **Merge pull request** (merge commit).
+
+          Do not squash and do not rebase - the merge commit is what reconciles the two histories."

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>WebMCP × OpenUI5 — demos</title>
+		<!-- No <base>: relative links must resolve next to this file under test-resources/.../webmcp/ -->
+		<style>
+			body {
+				font-family: "72", "Segoe UI", sans-serif;
+				margin: 2rem;
+				line-height: 1.5;
+				color: #1d2d3e;
+				max-width: 52rem;
+			}
+			h1 {
+				font-weight: 600;
+				font-size: 1.75rem;
+			}
+			table {
+				border-collapse: collapse;
+				width: 100%;
+				margin: 1.25rem 0;
+			}
+			th,
+			td {
+				border: 1px solid #d9dde3;
+				padding: 0.5rem 0.75rem;
+				text-align: left;
+				vertical-align: top;
+			}
+			th {
+				background: #f5f6f7;
+			}
+			code {
+				background: #f5f6f7;
+				padding: 0.1rem 0.35rem;
+				border-radius: 3px;
+				font-size: 0.9em;
+			}
+			.note {
+				background: #e8f4fd;
+				border-left: 4px solid #0070f2;
+				padding: 0.75rem 1rem;
+				margin: 1rem 0;
+			}
+			ul.demos {
+				list-style: none;
+				padding: 0;
+			}
+			ul.demos li {
+				margin: 0.75rem 0;
+				padding: 0.75rem 1rem;
+				border: 1px solid #d9dde3;
+				border-radius: 6px;
+			}
+			ul.demos a {
+				font-weight: 600;
+				color: #0070f2;
+				text-decoration: none;
+			}
+			ul.demos a:hover {
+				text-decoration: underline;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>WebMCP for OpenUI5</h1>
+		<p>
+			Side-by-side demos of registering the same todo tools
+			(<code>add_item</code>, <code>remove_item</code>, <code>list_items</code>)
+			via raw WebMCP vs the <code>ui5.webmcp</code> library.
+		</p>
+
+		<div class="note">
+			<strong>Chrome setup:</strong> enable
+			<code>chrome://flags/#enable-webmcp-testing</code> (or join the
+			<a href="https://developer.chrome.com/origintrials/#/view_trial/4163014905550602241"
+				>WebMCP origin trial</a
+			>), relaunch, then open a demo. Optionally install the
+			<a href="https://developer.chrome.com/docs/ai/webmcp"
+				>Model Context Tool Inspector</a
+			>
+			extension to invoke tools with natural language.
+		</div>
+
+		<h2>Demos</h2>
+		<ul class="demos">
+			<li>
+				<a href="./manual/ManualVanilla.html">A — Manual vanilla TypeScript</a>
+				<div>
+					Raw <code>document.modelContext.registerTool</code> +
+					<code>AbortController</code>. Library not loaded. Destroying the UI does
+					<strong>not</strong> unregister tools until you abort.
+				</div>
+			</li>
+			<li>
+				<a href="./library-ts/LibraryProgrammatic.html"
+					>B — Library programmatic TypeScript</a
+				>
+				<div>
+					<code>WebMcpTool</code> as List <code>dependents</code>. Destroy the list →
+					tools unregister automatically (UI5 lifecycle).
+				</div>
+			</li>
+			<li>
+				<a href="./library-mvc/index.html">C — Library XML View + Controller</a>
+				<div>
+					XML <code>&lt;dependents&gt;</code> on the List; same lifecycle behavior as B.
+				</div>
+			</li>
+		</ul>
+
+		<h2>Comparison</h2>
+		<table>
+			<thead>
+				<tr>
+					<th></th>
+					<th>A Manual</th>
+					<th>B Library TS</th>
+					<th>C Library MVC</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr>
+					<th>Dependency</th>
+					<td>None (browser API)</td>
+					<td><code>ui5.webmcp</code></td>
+					<td><code>ui5.webmcp</code></td>
+				</tr>
+				<tr>
+					<th>Lifecycle cleanup</th>
+					<td>You call <code>abort()</code></td>
+					<td>Destroy List → dependents <code>exit</code></td>
+					<td>Destroy List → dependents <code>exit</code></td>
+				</tr>
+				<tr>
+					<th>XML metadata</th>
+					<td>No</td>
+					<td>No</td>
+					<td>Yes (<code>name</code>, <code>description</code>, …)</td>
+				</tr>
+				<tr>
+					<th>Best when</th>
+					<td>Exploring / one-off</td>
+					<td>Code-first apps</td>
+					<td>XML views / productized apps</td>
+				</tr>
+			</tbody>
+		</table>
+
+		<p>
+			Docs:
+			<a href="https://developer.chrome.com/docs/ai/webmcp">Chrome WebMCP</a>
+			·
+			<a href="https://webmachinelearning.github.io/webmcp/">W3C draft</a>
+		</p>
+	</body>
+</html>

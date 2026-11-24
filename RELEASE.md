@@ -1,0 +1,149 @@
+# Release pipeline
+
+How dependency updates and releases are automated in this repo.
+
+---
+
+## In a nutshell
+
+| You do | What happens |
+|--------|----------------|
+| **Open a PR** | CI runs: PR-title check + type-check + UI5 build + ESLint + UI5 linter + QUnit. If the PR targets `main`, the **stable-release deps guard** also runs. Use [Conventional Commits](COMMITS.md). |
+| **Merge to `next`** | **Publish package** workflow runs: **semantic-release** publishes a new pre-release (e.g. `1.0.0-next.1`) to dist-tag **next**, only if there are release-worthy commits since the last tag. |
+| **Merge to `main`** | **Publish package** workflow runs (GitHub Environment `production`). Semantic-release publishes the stable version (e.g. `1.0.0`) to dist-tag **latest**, then back-merges into `next`. |
+| **Result** | New version on npmjs (`ui5-webmcp`), GitHub Release, and `CHANGELOG.md` updated from your commit messages. |
+
+**To release:** Write conventional commits → open PR → merge. No manual version bump or `npm publish`.
+
+**Where to see what's happening:** **Actions** tab → **Publish package** or **CI**. **Releases** tab shows published versions. On [npmjs.com/package/ui5-webmcp](https://www.npmjs.com/package/ui5-webmcp) check versions and dist-tags.
+
+---
+
+## Visual flow
+
+```mermaid
+flowchart TD
+    subgraph nextStream["Day-to-day on next (pre-release stream)"]
+        A1[Developer commit] --> A2[Push to next]
+        A2 --> A3[CI: PR title · build · lint · qunit]
+        A3 --> A4[semantic-release]
+        A4 -->|release-worthy| A5[Publish dist-tag next]
+        A4 -->|docs/chore only| A6[no publish]
+    end
+
+    subgraph rel["Stable release on main"]
+        B1[PR next → main] --> B2[CI + prerelease-deps-check]
+        B2 --> B3[Ruleset: review + merge]
+        B3 --> B4[semantic-release → dist-tag latest]
+        B4 --> B5[Back-merge main into next]
+    end
+```
+
+---
+
+## Branches and release streams
+
+- **`main`** — Stable releases → dist-tag **latest**.
+- **`next`** — Pre-releases → dist-tag **next**. Dependabot version updates target this branch.
+
+Prefer **squash-merge** into `main` / `next` so the tip commit matches the PR title (CI checks the title; semantic-release reads the merged commit).
+
+---
+
+## Manual workflow runs
+
+| Workflow | What it does | When to use it |
+|---|---|---|
+| **Publish package** | Runs CI + semantic-release | Re-trigger a stable release on `main` after a CI hiccup. **Ignored for release on `next`** when dispatched manually (push-only pre-releases). |
+
+To re-trigger a failed pre-release on `next`:
+
+```bash
+git commit --allow-empty -m "chore: re-trigger release"
+git push origin next
+```
+
+Skip options in the commit subject: `[skip publish]` (CI only) or `[skip ci]` (skip the whole workflow).
+
+---
+
+## Post-release back-merge
+
+After a stable release on `main`, the **`back-merge`** job merges `main` into `next` (or opens a conflict-resolution PR).
+
+---
+
+## Overview
+
+| What | How |
+|------|-----|
+| **Dependabot version updates** | Target **next** (`webmcp-types` daily; other npm weekly; Actions weekly) |
+| **Dependabot security updates** | Always target **main** (GitHub built-in) |
+| **Stable release** | Push to **main** → dist-tag **latest** |
+| **Pre-release** | Push to **next** → dist-tag **next** |
+| **CI gates** | `ts-typecheck` + `ui5 build` + ESLint + `@ui5/linter` + QUnit matrix (OpenUI5 **1.71 / 1.108 / 1.120 / current**) |
+| **Upstream watch** | Weekly WebMCP Chrome Status / spec / blog drift → Issue (`webmcp-upstream`) |
+| **npm publish** | OIDC trusted publishing (`id-token: write`) — no npm PAT |
+
+---
+
+## Tokens and secrets (no npm PATs in CI)
+
+| Secret / token | Use |
+|----------------|-----|
+| `GITHUB_TOKEN` | semantic-release GitHub (release commit + tag push), back-merge, CI — **not** used for npm auth |
+| npm OIDC | Trusted publishing; workflow permission `id-token: write` |
+
+Consumers install from the public npm registry; no auth or `.npmrc` scope mapping is required for `ui5-webmcp`.
+
+The repo commits [`.npmrc`](.npmrc) with `ignore-scripts=true`. CI uses `npm ci --ignore-scripts` except the QUnit job (Puppeteer). See [SECURITY.md](SECURITY.md).
+
+### Published tarball (consumers)
+
+The npm package ships **built `dist/` only** (no `src`, no `ui5.yaml`). Keep `ui5.yaml` in git for local development; do not list it in `package.json` `files`.
+
+| Path in package | Content |
+|-----------------|---------|
+| `dist/resources/ui5/webmcp/` | Built UI5 library |
+
+### One-time GitHub setup (org / repo admin)
+
+1. **Create branch `next`** from `main` if it does not exist yet.
+2. **Environments:** `production` (deployment branch: `main`), `pre-release` (deployment branch: `next`).
+3. **Repository ruleset on `main`:** require CI checks + PR review; block direct pushes. Allow **github-actions[bot]** (or “Allow GitHub Actions to create and approve pull requests” / ruleset bypass for Actions) so semantic-release can push the `chore(release)` commit and tags with `GITHUB_TOKEN`.
+4. **Actions permissions:** allow `contents: write` and `id-token: write` for workflows. No npm PAT after trusted publisher is configured.
+
+### One-time npm trusted publisher setup (you do this on npmjs.com)
+
+Do this **before** the first real publish. npm expires unused trusted-publisher configs after ~2 days — run a successful OIDC publish within that window.
+
+1. Claim the package name **`ui5-webmcp`** (first publish bootstrap: short-lived granular token **or** npm’s create-package + trusted publisher flow).
+2. On the package page → **Trusted Publisher** → **GitHub Actions**:
+   - **Organization or user:** `thorsten-wolf-neptune`
+   - **Repository:** `ui5-webmcp`
+   - **Workflow filename:** `publish.yml` (filename only, not a path)
+3. Add **two** trusted publishers if GitHub Environments stay in use:
+   - Environment name **`production`** (stable / `main` → `latest`)
+   - Environment name **`pre-release`** (GitHub branch **`next`** → npm dist-tag **`next`**)
+   - Env names must match `environment:` in `.github/workflows/publish.yml`.
+4. Ensure the GitHub repo is **public** so npm provenance is generated automatically.
+5. After the first green OIDC publish: Publishing access → prefer disallow long-lived tokens; revoke any bootstrap token.
+
+---
+
+## Stable-release deps guard
+
+A stable release on `main` must not contain pre-release versions in `dependencies`. Enforced by:
+
+1. CI job `prerelease-deps-check` on PRs targeting `main`
+2. semantic-release `verifyRelease` via [`scripts/check-prerelease-deps.mjs`](scripts/check-prerelease-deps.mjs)
+
+Runtime `dependencies` is currently empty (UI5 library; consumers bring OpenUI5). The guard remains so future runtime deps cannot slip through as pre-releases. Optional peer `webmcp-types` is types-only for consumers.
+
+---
+
+## Consumers
+
+- Install stable: `npm i ui5-webmcp@latest` (or a pinned version).
+- Install pre-release: `npm i ui5-webmcp@next`.
+- Library resources: `node_modules/ui5-webmcp/dist/resources/ui5/webmcp`.

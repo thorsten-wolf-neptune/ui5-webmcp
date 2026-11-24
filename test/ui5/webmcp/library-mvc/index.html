@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>WebMCP Library — XML View + Controller</title>
+		<base href="../../../../../../" />
+		<script
+			src="resources/sap-ui-core.js"
+			id="sap-ui-bootstrap"
+			data-sap-ui-async="true"
+			data-sap-ui-on-init="module:sap/ui/core/ComponentSupport"
+			data-sap-ui-libs="sap.ui.core,sap.m,ui5.webmcp"
+			data-sap-ui-theme="sap_horizon"
+			data-sap-ui-compat-version="edge"
+			data-sap-ui-frame-options="trusted"
+			data-sap-ui-resource-roots='{
+				"local.webmcp.mvc": "./test-resources/ui5/webmcp/library-mvc/",
+				"local": "./test-resources/ui5/webmcp/"
+			}'
+		></script>
+		<style>
+			html,
+			body,
+			#content {
+				height: 100%;
+				margin: 0;
+			}
+		</style>
+	</head>
+	<body class="sapUiBody" id="content">
+		<div
+			data-sap-ui-component
+			data-name="local.webmcp.mvc"
+			data-id="container"
+			data-height="100%"
+			data-settings='{"id": "webmcpMvc"}'
+			data-handle-validation="true"
+		></div>
+	</body>
+</html>

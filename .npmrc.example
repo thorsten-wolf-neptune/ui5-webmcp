@@ -1,0 +1,4 @@
+# Committed project default lives in `.npmrc` (`ignore-scripts=true`).
+# Copy or extend only if your org needs extra local settings.
+# Never put tokens or registries with auth in a committed file.
+ignore-scripts=true

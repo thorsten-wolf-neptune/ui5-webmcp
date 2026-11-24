@@ -1,0 +1,61 @@
+# https://docs.github.com/en/code-security/dependabot/configuration-options-for-dependency-updates
+#
+# Security updates: GitHub always opens them against the default branch (main).
+# Version updates: `target-branch` below applies only to non-security PRs.
+
+version: 2
+
+updates:
+  # Highest-signal dependency: official W3C WebMCP TypeScript types.
+  # Own PR (not grouped) so API drift is obvious and reviewable alone.
+  - package-ecosystem: npm
+    directory: "/"
+    target-branch: "next"
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: "webmcp-types"
+    labels:
+      - "dependencies"
+      - "webmcp-upstream"
+    commit-message:
+      prefix: "fix(deps)"
+      include: "scope"
+    open-pull-requests-limit: 3
+
+  # Remaining npm deps in one weekly PR. UI5 types are pinned/manual — ignore.
+  - package-ecosystem: npm
+    directory: "/"
+    target-branch: "next"
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "@openui5/types"
+      - dependency-name: "typescript"
+    groups:
+      npm-tooling:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "webmcp-types"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "fix(deps)"
+      include: "scope"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: "next"
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "ci"
+      include: "scope"

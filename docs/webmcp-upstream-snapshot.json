@@ -1,0 +1,90 @@
+{
+  "checkedAt": "2026-11-23T07:07:14.474Z",
+  "sources": {
+    "chromeStatus": {
+      "url": "https://chromestatus.com/feature/5117755740913664",
+      "api": "https://chromestatus.com/api/v0/features/5117755740913664",
+      "featureId": 5117755740913664,
+      "name": "WebMCP",
+      "updatedWhen": "2026-11-11 16:52:07.359680",
+      "shippingYear": 2026,
+      "activeStageId": 5083005395402752,
+      "chromeDesktop": null,
+      "chromeAndroid": null,
+      "chromeWebview": null,
+      "statusText": "Proposed",
+      "milestonesByStageType": {
+        "110": {
+          "desktop_first": null,
+          "desktop_last": null,
+          "android_first": null,
+          "android_last": null,
+          "webview_first": null,
+          "webview_last": null,
+          "ot_chromium_trial_name": null,
+          "intent_thread_url": null
+        },
+        "120": {
+          "desktop_first": null,
+          "desktop_last": null,
+          "android_first": null,
+          "android_last": null,
+          "webview_first": null,
+          "webview_last": null,
+          "ot_chromium_trial_name": null,
+          "intent_thread_url": "https://groups.google.com/a/chromium.org/d/msgid/blink-dev/CANMmsAtRdyRw1WtO5va0K%3D_adYH-FRh01xvw5%2BosSd_DAq%3D%3DUQ%40mail.gmail.com"
+        },
+        "130": {
+          "desktop_first": 146,
+          "desktop_last": null,
+          "android_first": 146,
+          "android_last": null,
+          "webview_first": null,
+          "webview_last": null,
+          "ot_chromium_trial_name": null,
+          "intent_thread_url": null
+        },
+        "140": {
+          "desktop_first": null,
+          "desktop_last": null,
+          "android_first": null,
+          "android_last": null,
+          "webview_first": null,
+          "webview_last": null,
+          "ot_chromium_trial_name": null,
+          "intent_thread_url": null
+        },
+        "150": {
+          "desktop_first": 149,
+          "desktop_last": 156,
+          "android_first": 149,
+          "android_last": 156,
+          "webview_first": 149,
+          "webview_last": 156,
+          "ot_chromium_trial_name": "WebMCP",
+          "intent_thread_url": "https://groups.google.com/a/chromium.org/d/msgid/blink-dev/6a076b26.050a0220.3377b4.05fa.GAE%40google.com"
+        },
+        "160": {
+          "desktop_first": null,
+          "desktop_last": null,
+          "android_first": null,
+          "android_last": null,
+          "webview_first": null,
+          "webview_last": null,
+          "ot_chromium_trial_name": null,
+          "intent_thread_url": null
+        }
+      }
+    },
+    "specRepo": {
+      "url": "https://github.com/webmachinelearning/webmcp",
+      "latestCommitSha": "14b6d535331f7130f457b5d4d3c1c7df1cd725ca",
+      "latestCommitMessage": "Introduce the `Tool` interface (#348)",
+      "latestCommitDate": "2026-11-19T18:06:03Z"
+    },
+    "chromeBlogWebmcp": {
+      "feed": "https://developer.chrome.com/static/blog/feed.xml",
+      "entries": []
+    }
+  }
+}

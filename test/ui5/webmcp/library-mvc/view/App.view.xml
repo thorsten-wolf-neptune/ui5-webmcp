@@ -1,0 +1,122 @@
+<mvc:View
+	controllerName="local.webmcp.mvc.controller.App"
+	xmlns:mvc="sap.ui.core.mvc"
+	xmlns="sap.m"
+	xmlns:webmcp="ui5.webmcp"
+	displayBlock="true"
+	height="100%"
+>
+	<App id="appRoot" height="100%">
+		<pages>
+			<Page id="page" title="{/title}" enableScrolling="true">
+				<content>
+					<VBox class="sapUiSmallMargin" width="100%">
+						<MessageStrip
+							id="statusStrip"
+							text="{/statusText}"
+							type="{= ${/supported} ? 'Success' : 'Warning' }"
+							showIcon="true"
+							class="sapUiSmallMarginBottom"
+						/>
+						<Text text="{/approach}" class="sapUiSmallMarginBottom" />
+						<Panel headerText="Registered tools" expandable="false">
+							<Text text="{/toolsText}" class="sapUiTinyMargin" />
+							<HBox wrap="Wrap" class="sapUiTinyMarginTop">
+								<Button text="Refresh tool list" press=".onRefreshTools" />
+								<Button text="Try call add_item" press=".onTryAddItem" />
+								<Button text="Try call list_items" press=".onTryListItems" />
+								<Button text="Clear activity" press=".onClearActivity" />
+							</HBox>
+						</Panel>
+						<Title text="Todos" level="H2" class="sapUiSmallMarginTop" />
+						<HBox alignItems="Center" class="sapUiSmallMarginBottom">
+							<Input
+								id="newTodoInput"
+								width="20rem"
+								placeholder="New todo…"
+								value="{/newText}"
+								submit=".onAddPress"
+							/>
+							<Button text="Add" type="Emphasized" press=".onAddPress" />
+						</HBox>
+						<List
+							id="todoList"
+							mode="Delete"
+							items="{/items}"
+							delete=".onDeleteItem"
+						>
+							<StandardListItem title="{text}" type="Active" />
+							<dependents>
+								<!-- Tool metadata in XML; execute handlers wired in the controller -->
+								<webmcp:WebMcpTool
+									id="addItemTool"
+									name="add_item"
+									description="Add an item to the todo list"
+									debug="true"
+								/>
+								<webmcp:WebMcpTool
+									id="removeItemTool"
+									name="remove_item"
+									description="Remove a todo item by exact text"
+									debug="true"
+								/>
+								<webmcp:WebMcpTool
+									id="listItemsTool"
+									name="list_items"
+									description="List all todo items (returns { count, items })"
+									readOnlyHint="true"
+									debug="true"
+								/>
+							</dependents>
+						</List>
+						<Title text="UI5 lifecycle" level="H2" class="sapUiSmallMarginTop" />
+						<Text
+							text="Library gain: Destroy todo list destroys WebMcpTool dependents → tools unregister. Recreate reloads the page."
+							class="sapUiTinyMarginBottom"
+						/>
+						<HBox wrap="Wrap" class="sapUiSmallMarginBottom">
+							<Button
+								text="Destroy todo list"
+								type="Reject"
+								press=".onDestroyList"
+							/>
+							<Button
+								text="Recreate (reload)"
+								type="Emphasized"
+								press=".onRecreateList"
+							/>
+						</HBox>
+						<Title text="Tool activity" level="H2" class="sapUiSmallMarginTop" />
+						<ScrollContainer
+							width="100%"
+							height="14rem"
+							vertical="true"
+							horizontal="false"
+							focusable="true"
+							class="sapUiTinyMarginTop"
+						>
+							<List
+								id="activityList"
+								noDataText="No tool activity yet — register tools or call one above."
+								items="{/activity}"
+							>
+								<CustomListItem>
+									<VBox class="sapUiTinyMargin">
+										<Text text="{time} · {kind}" />
+										<Text text="{message}" wrapping="true" />
+									</VBox>
+								</CustomListItem>
+							</List>
+						</ScrollContainer>
+						<MessageStrip
+							text="Tip: use “Try call …” to simulate an agent, or Chrome’s Model Context Tool Inspector for natural language. Console filter: ui5.webmcp.WebMcpTool"
+							type="Information"
+							showIcon="true"
+							class="sapUiSmallMarginTop"
+						/>
+					</VBox>
+				</content>
+			</Page>
+		</pages>
+	</App>
+</mvc:View>

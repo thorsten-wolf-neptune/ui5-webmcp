@@ -1,0 +1,23 @@
+{
+	"compilerOptions": {
+		"target": "ES2022",
+		"module": "ES2022",
+		"moduleResolution": "bundler",
+		"esModuleInterop": true,
+		"allowSyntheticDefaultImports": true,
+		"skipLibCheck": true,
+		"allowJs": true,
+		"noEmit": true,
+		"strict": true,
+		"strictNullChecks": false,
+		"strictPropertyInitialization": false,
+		"rootDir": "./",
+		"types": ["@openui5/types", "@types/jquery", "@types/qunit", "webmcp-types"],
+		"paths": {
+			"ui5/webmcp/*": ["./src/ui5/webmcp/*"],
+			"local/*": ["./test/ui5/webmcp/*"]
+		}
+	},
+	"include": ["./src/**/*", "./test/**/*", "./types/**/*.d.ts"],
+	"exclude": ["./src/**/*.js", "./src/**/*.js.map"]
+}

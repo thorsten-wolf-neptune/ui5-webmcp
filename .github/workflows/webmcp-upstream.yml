@@ -1,0 +1,87 @@
+# Watch upstream WebMCP signals and open a GitHub Issue when the snapshot drifts.
+#
+# Sources: Chrome Status API, webmachinelearning/webmcp commits, Chrome blog Atom feed.
+# Advances docs/webmcp-upstream-snapshot.json on main so the next run only fires on new drift.
+
+name: WebMCP upstream watch
+
+on:
+  schedule:
+    # Mondays 07:00 UTC
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: webmcp-upstream-watch
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Diff upstream snapshot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Fetch live signals, write report + snapshot
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          node scripts/check-webmcp-upstream.mjs --report /tmp/webmcp-upstream-report.md
+          CODE=$?
+          set -e
+          if [ "$CODE" -eq 0 ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No upstream drift."
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          # Refresh snapshot and regenerate report with the same previous/current pair
+          # (previous was read before --write in the first run; rewrite with --write)
+          node scripts/check-webmcp-upstream.mjs --write --report /tmp/webmcp-upstream-report.md
+          echo "Upstream drift detected; snapshot refreshed."
+
+      - name: Ensure label exists
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh label create "webmcp-upstream" \
+            --description "Automated WebMCP upstream signal changes" \
+            --color "0052CC" \
+            || true
+
+      - name: Open GitHub Issue
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TITLE="WebMCP upstream changes $(date -u +%Y-%m-%d)"
+          URL="$(gh issue create \
+            --title "$TITLE" \
+            --label "webmcp-upstream" \
+            --body-file /tmp/webmcp-upstream-report.md)"
+          echo "Opened issue: $URL"
+          echo "issue_url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Commit refreshed snapshot to main
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/webmcp-upstream-snapshot.json
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git commit -m "chore: refresh WebMCP upstream snapshot"
+          git push origin HEAD:main

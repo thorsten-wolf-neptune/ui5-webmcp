@@ -1,0 +1,12 @@
+{
+  "start": "start:test",
+  "startWaitUrl": "http://localhost:8090/test-resources/ui5/webmcp/testsuite.qunit.html",
+  "port": 8091,
+  "url": "http://localhost:8090/test-resources/ui5/webmcp/testsuite.qunit.html",
+  "startTimeout": "180s",
+  "ci": true,
+  "driver": "puppeteer",
+  "browserOptions": {
+    "args": ["--no-sandbox", "--disable-dev-shm-usage"]
+  }
+}

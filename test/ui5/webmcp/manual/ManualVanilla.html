@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>WebMCP Manual Vanilla — no library</title>
+		<base href="../../../../../../" />
+		<script
+			src="resources/sap-ui-core.js"
+			id="sap-ui-bootstrap"
+			data-sap-ui-async="true"
+			data-sap-ui-on-init="module:local/manual/ManualVanilla"
+			data-sap-ui-libs="sap.ui.core,sap.m"
+			data-sap-ui-theme="sap_horizon"
+			data-sap-ui-compat-version="edge"
+			data-sap-ui-frame-options="trusted"
+			data-sap-ui-resource-roots='{"local" : "./test-resources/ui5/webmcp/"}'
+		></script>
+		<style>
+			html,
+			body,
+			#content {
+				height: 100%;
+				margin: 0;
+			}
+		</style>
+	</head>
+	<body class="sapUiBody">
+		<div id="content"></div>
+	</body>
+</html>

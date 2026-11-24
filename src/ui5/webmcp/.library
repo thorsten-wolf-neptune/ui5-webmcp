@@ -1,0 +1,14 @@
+<?xml version="1.0" ?>
+<library xmlns="http://www.sap.com/sap.ui.library.xsd">
+	<name>ui5.webmcp</name>
+	<vendor>Thorsten Wolf</vendor>
+	<version>${version}</version>
+	<copyright>${copyright}</copyright>
+	<title>ui5.webmcp</title>
+	<documentation>OpenUI5 WebMCP tools (document.modelContext)</documentation>
+	<dependencies>
+		<dependency>
+			<libraryName>sap.ui.core</libraryName>
+		</dependency>
+	</dependencies>
+</library>

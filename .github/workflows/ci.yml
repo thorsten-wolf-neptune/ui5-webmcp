@@ -1,0 +1,159 @@
+name: CI
+
+# Validates every push to main / next and every PR targeting them.
+# Also callable from the Publish workflow (workflow_call).
+
+on:
+  push:
+    branches: [main, "next"]
+  pull_request:
+    branches: [main, "next"]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # No commitlint package — validate the PR title (squash-merge → release commit).
+  pr-title:
+    name: PR title
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    permissions:
+      pull-requests: read
+    steps:
+      - uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # Match Conventional Commits types used by semantic-release.
+          types: |
+            feat
+            fix
+            docs
+            style
+            refactor
+            perf
+            test
+            chore
+            ci
+            build
+          requireScope: false
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: TypeScript type-check
+        run: npm run ts-typecheck
+      - name: Build
+        run: npm run build
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: ESLint
+        run: npm run lint
+      - name: UI5 linter
+        run: npm run lint:ui5
+
+  qunit:
+    name: QUnit (UI5 ${{ matrix.ui5 }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # LTS / FES matrix — see README version table. "current" matches ui5.yaml pin.
+        ui5: ["1.71.73", "1.108.38", "1.120.25", "1.148.11"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Install dependencies
+        run: npm ci --ignore-scripts=false
+      - name: Ensure Chromium for Puppeteer
+        run: npx puppeteer browsers install chrome
+      - name: Prefetch OpenUI5 framework (matrix version)
+        # First matrix run downloads @openui5/* for that version; keep this
+        # outside the test-runner start-timeout so cold caches don't flake.
+        env:
+          UI5_VERSION: ${{ matrix.ui5 }}
+        run: |
+          npm run start:matrix &
+          SERVER_PID=$!
+          for i in $(seq 1 90); do
+            if curl -sf "http://localhost:8090/resources/sap-ui-core.js" >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          kill "$SERVER_PID" || true
+          wait "$SERVER_PID" 2>/dev/null || true
+      - name: QUnit (UI5 Test Starter)
+        env:
+          UI5_VERSION: ${{ matrix.ui5 }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const v = process.env.UI5_VERSION;
+            // Do not use parseFloat: parseFloat("1.108.38") === 1.108.
+            const url = /^1\.71(\.|$)/.test(v)
+              ? 'http://localhost:8090/test-resources/ui5/webmcp/legacy/testsuite.qunit.html'
+              : 'http://localhost:8090/test-resources/ui5/webmcp/testsuite.qunit.html';
+            fs.writeFileSync('ui5-test-runner.matrix.json', JSON.stringify({
+              start: 'start:matrix',
+              startWaitUrl: url,
+              port: 8091,
+              url,
+              startTimeout: '300s',
+              ci: true,
+              driver: 'puppeteer',
+              browserOptions: { args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+            }, null, 2));
+          "
+          npx ui5-test-runner --config ui5-test-runner.matrix.json
+
+  audit:
+    name: npm audit (production)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      # Runtime `dependencies` is empty today; still gate high/critical on the prod tree.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+  prerelease-deps-check:
+    name: Stable-release deps guard
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Reject pre-release versions in dependencies
+        run: node scripts/check-prerelease-deps.mjs latest
