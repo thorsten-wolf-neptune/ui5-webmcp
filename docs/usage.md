@@ -14,25 +14,25 @@ sequenceDiagram
   participant MC as document.modelContext
 
   App->>List: addDependent(tool)
-  Tool->>Tool: init → _scheduleSync
+  Tool->>Tool: init → schedule registration (microtask)
   Tool->>MC: registerTool(tool, { signal })
   Note over Tool,MC: AbortController kept on WebMcpTool
 
   App->>MC: agent / inspector invokes tool
   MC->>Tool: execute(input, { signal })
-  Tool->>Tool: _invokeExecute → your execute fn
+  Tool->>Tool: your execute fn
 
   App->>List: list.destroy()
   Note over List,Tool: UI5 destroys dependents
   List->>Tool: exit()
-  Tool->>Tool: _unregister() → abort()
+  Tool->>Tool: abort registration
   Note over MC: signal aborted → tool removed
 ```
 
 | Step | What happens |
 |------|----------------|
 | **Attach** | Put `WebMcpTool` on a control via `addDependent(tool)` or XML `<dependents>`. |
-| **Register** | `init` → `_scheduleSync` → `document.modelContext.registerTool(tool, { signal })`. |
+| **Register** | `init` → batched refresh → `document.modelContext.registerTool(tool, { signal })`. |
 | **Invoke** | Browser calls `execute(input, { signal })` → your `execute` property. Forward `signal` to `fetch()` / long work. |
 | **Destroy host** | Parent `destroy()` destroys dependents → each `WebMcpTool.exit()`. |
 | **Unregister** | `exit()` → `abort()`. WebMCP drops the tool. No `unregisterTool` call. |
@@ -61,7 +61,7 @@ Chrome 160+ also exposes `waitForToolsUntil`. `WebMcpTool` calls it automaticall
 
 | Concern | Handled in | Your code |
 |---------|------------|-----------|
-| Register / unregister | `_syncRegistration`, `_unregister` | `addDependent` / XML `<dependents>` |
+| Register / unregister | `_refreshRegistration`, `_abortRegistration` | `addDependent` / XML `<dependents>` |
 | Tool dictionary | Element properties → `ModelContextTool` | `name`, `title`, `description`, schemas, hints |
 | Execute wiring | Wrapper forwards input + execution signal | `(input)` or `(input, { signal })` |
 | Property coalescing | Microtask batch before `registerTool` | Set several properties without duplicate registers |
