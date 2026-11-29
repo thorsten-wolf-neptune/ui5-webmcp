@@ -6,14 +6,16 @@
   "files": [
     "LICENSE",
     "README.md",
-    "dist/**/*.js",
-    "dist/**/*.d.ts",
-    "dist/**/*.xml",
-    "dist/**/*.css",
-    "dist/**/*.less",
-    "dist/**/*.json",
-    "dist/**/*.properties",
-    "dist/**/*.library"
+    "dist/index.d.ts",
+    "dist/resources/**/*.js",
+    "dist/resources/**/*.d.ts",
+    "dist/resources/**/*.json",
+    "dist/resources/**/*.xml",
+    "dist/resources/**/*.css",
+    "dist/resources/**/*.less",
+    "dist/resources/**/*.properties",
+    "dist/resources/**/*.library",
+    "dist/resources/**/.library"
   ],
   "repository": {
     "type": "git",

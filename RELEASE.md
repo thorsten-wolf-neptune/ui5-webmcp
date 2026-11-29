@@ -100,11 +100,15 @@ The repo commits [`.npmrc`](.npmrc) with `ignore-scripts=true`. CI uses `npm ci 
 
 ### Published tarball (consumers)
 
-The npm package ships **built `dist/` only** (no `src`, no `ui5.yaml`). Keep `ui5.yaml` in git for local development; do not list it in `package.json` `files`.
+The npm package ships **library build output only** (`package.json` → `files`). Keep `ui5.yaml` / `src` / `test` in git for development; they are not published.
 
 | Path in package | Content |
 |-----------------|---------|
-| `dist/resources/ui5/webmcp/` | Built UI5 library |
+| `dist/resources/ui5/webmcp/` | Built UI5 library (`.js`, `-dbg.js`, `.d.ts`, preload, `.library`, `manifest.json`) |
+| `dist/index.d.ts` | Package TypeScript entry |
+| `LICENSE`, `README.md` | Always included |
+
+Not published: `src/`, `test/`, `dist/test-resources/` (playgrounds / QUnit), `ui5.yaml`, source maps, copied `.ts` under `dist`.
 
 ### One-time GitHub setup (org / repo admin)
 

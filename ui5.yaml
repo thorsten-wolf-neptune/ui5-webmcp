@@ -1,8 +1,11 @@
 specVersion: "4.0"
 metadata:
   name: ui5.webmcp
+  # Fills ${copyright} / @copyright@ in sources. Stock replaceCopyright only
+  # matches .js/.library/… — not .ts — so transpile must run *before* it
+  # (ui5-tooling-transpile already re-runs replaceVersion on .ts itself).
   copyright: |-
-    * (c) Copyright 2026 Thorsten Wolf
+    (c) Copyright ${currentYear} Thorsten Wolf
 type: library
 framework:
   name: OpenUI5
@@ -15,7 +18,7 @@ framework:
 builder:
   customTasks:
     - name: ui5-tooling-transpile-task
-      afterTask: replaceVersion
+      beforeTask: replaceCopyright
       configuration:
         debug: true
         generateTsInterfaces: true
