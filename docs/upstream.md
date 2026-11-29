@@ -12,7 +12,7 @@ CI runs QUnit on every major SAP Fiori front-end server UI5 line from FES 6.0 th
 | **1.108** | FES 2022 | QUnit | Legacy Element APIs |
 | **1.120** | FES 2023 | QUnit | Modern `Lib.init({ apiVersion: 2 })` + `ElementRegistry` |
 | **1.136** | FES 2025 | QUnit | Modern |
-| **1.148** (dev pin in `ui5.yaml`) | Cloud LTS | QUnit + local default | Modern |
+| **1.148** (dev pin in `ui5-dev.yaml`) | Cloud LTS | QUnit + local default | Modern |
 
 Support floor: **≥ 1.71**. That covers FES 6.0 and every later FES-aligned long-term UI5 line we can still install from npm. Monthly cloud minors between LTS pins are not each given a CI job; the current LTS pin stands in for them.
 

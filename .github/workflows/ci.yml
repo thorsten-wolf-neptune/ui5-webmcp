@@ -89,7 +89,7 @@ jobs:
           - "1.108.55"  # FES 2022
           - "1.120.51"  # FES 2023
           - "1.136.22"  # FES 2025
-          - "1.148.11"  # cloud LTS (matches ui5.yaml pin)
+          - "1.148.11"  # cloud LTS (matches ui5-dev.yaml pin)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

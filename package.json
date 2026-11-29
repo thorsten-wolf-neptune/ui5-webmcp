@@ -1,11 +1,12 @@
 {
   "name": "ui5-webmcp",
-  "version": "1.0.0",
+  "version": "0.0.0",
   "description": "OpenUI5 library that exposes WebMCP (document.modelContext) tools as UI5 Elements",
   "types": "dist/index.d.ts",
   "files": [
     "LICENSE",
     "README.md",
+    "ui5.yaml",
     "dist/index.d.ts",
     "dist/resources/**/*.js",
     "dist/resources/**/*.d.ts",
@@ -31,9 +32,6 @@
     "url": "https://github.com/thorsten-wolf-neptune/ui5-webmcp/issues"
   },
   "homepage": "https://github.com/thorsten-wolf-neptune/ui5-webmcp#readme",
-  "engines": {
-    "node": ">=24.11.1"
-  },
   "peerDependencies": {
     "webmcp-types": "^0.2.1"
   },
@@ -45,15 +43,15 @@
   "scripts": {
     "publish:dryrun": "npm publish --dry-run",
     "clean": "node -e \"for (const d of ['dist','coverage','artifacts']) require('fs').rmSync(d,{recursive:true,force:true})\"",
-    "build": "ui5 build",
+    "build": "ui5 build --config ui5-dev.yaml",
     "build:ts-interfaces": "npx @ui5/ts-interface-generator",
-    "start": "ui5 serve --port 8081 --open /test-resources/ui5/webmcp/index.html",
+    "start": "ui5 serve --config ui5-dev.yaml --port 8081 --open /test-resources/ui5/webmcp/index.html",
     "start:dist": "ui5 serve --config ui5-dist.yaml --port 8081 --open /test-resources/ui5/webmcp/index.html",
-    "start:test": "ui5 serve --port 8090",
+    "start:test": "ui5 serve --config ui5-dev.yaml --port 8090",
     "start:matrix": "node scripts/ui5-serve-matrix.mjs",
     "ts-typecheck": "tsc --noEmit",
     "lint": "eslint src test",
-    "lint:ui5": "ui5lint",
+    "lint:ui5": "ui5lint --ui5-config ui5-dev.yaml",
     "lint:all": "npm run lint && npm run lint:ui5",
     "test:ui5": "ui5-test-runner --config ui5-test-runner.json",
     "test:ui5:matrix": "node scripts/test-ui5-matrix.mjs",

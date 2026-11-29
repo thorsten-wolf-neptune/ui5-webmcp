@@ -3,7 +3,7 @@
  * Run QUnit against an OpenUI5 framework version matrix.
  * Override with UI5_MATRIX="1.71.82,1.136.22" or a single UI5_VERSION.
  *
- * Uses `ui5 serve --framework-version` so ui5.yaml stays on the current pin.
+ * Uses `ui5 serve --framework-version` so ui5-dev.yaml / matrix config stay on the pin.
  */
 import { spawn } from "node:child_process";
 import { writeFileSync, unlinkSync } from "node:fs";
@@ -18,7 +18,7 @@ const DEFAULT_MATRIX = [
 	"1.108.55", // FES 2022
 	"1.120.51", // FES 2023
 	"1.136.22", // FES 2025
-	"1.148.11", // cloud LTS (ui5.yaml pin)
+	"1.148.11", // cloud LTS (ui5-dev.yaml pin)
 ];
 
 function resolveMatrix() {

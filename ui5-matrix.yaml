@@ -1,9 +1,9 @@
 # Matrix CI only — no themelib (horizon does not exist on older OpenUI5 pins).
-# Local playgrounds keep using ui5.yaml with sap_horizon.
+# Local playgrounds use ui5-dev.yaml (sap_horizon). Published package uses root ui5.yaml.
 specVersion: "4.0"
 metadata:
   name: ui5.webmcp
-  # See ui5.yaml — transpile before replaceCopyright so ${copyright} hits .js
+  # Transpile before replaceCopyright so ${copyright} hits emitted .js (not .ts).
   copyright: |-
     (c) Copyright ${currentYear} Thorsten Wolf
 type: library

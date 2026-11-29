@@ -100,15 +100,20 @@ The repo commits [`.npmrc`](.npmrc) with `ignore-scripts=true`. CI uses `npm ci 
 
 ### Published tarball (consumers)
 
-The npm package ships **library build output only** (`package.json` → `files`). Keep `ui5.yaml` / `src` / `test` in git for development; they are not published.
+The npm package ships **built library output** plus a **consumer `ui5.yaml`**. Development sources stay in git only.
 
 | Path in package | Content |
 |-----------------|---------|
+| `ui5.yaml` | Consumer descriptor — `resources.configuration.paths.src: dist/resources` so UI5 CLI treats the package as library `ui5.webmcp` |
 | `dist/resources/ui5/webmcp/` | Built UI5 library (`.js`, `-dbg.js`, `.d.ts`, preload, `.library`, `manifest.json`) |
 | `dist/index.d.ts` | Package TypeScript entry |
 | `LICENSE`, `README.md` | Always included |
 
-Not published: `src/`, `test/`, `dist/test-resources/` (playgrounds / QUnit), `ui5.yaml`, source maps, copied `.ts` under `dist`.
+Not published: `src/`, `test/`, `ui5-dev.yaml` / `ui5-matrix.yaml` / `ui5-dist.yaml`, `dist/test-resources/` (playgrounds / QUnit), source maps, copied `.ts` under `dist`.
+
+Root `ui5.yaml` is the **published** descriptor (no prepack swap — `.npmrc` has `ignore-scripts=true`). Local develop/build/serve use `--config ui5-dev.yaml`.
+
+Without the packaged `ui5.yaml`, UI5 CLI logs `Module ui5-webmcp neither provides a project nor an extension` and skips the dependency.
 
 ### One-time GitHub setup (org / repo admin)
 
@@ -121,7 +126,11 @@ Not published: `src/`, `test/`, `dist/test-resources/` (playgrounds / QUnit), `u
 
 Do this **before** the first real publish. npm expires unused trusted-publisher configs after ~2 days — run a successful OIDC publish within that window.
 
-1. Claim the package name **`ui5-webmcp`** (first publish bootstrap: short-lived granular token **or** npm’s create-package + trusted publisher flow).
+1. Claim the package name with a one-time interactive bootstrap (OTP login). Package version is **`0.0.0`** so semantic-release can still publish `1.0.0` later:
+   ```bash
+   npm run build
+   npm publish --access public
+   ```
 2. On the package page → **Trusted Publisher** → **GitHub Actions**:
    - **Organization or user:** `thorsten-wolf-neptune`
    - **Repository:** `ui5-webmcp`
@@ -150,4 +159,5 @@ Runtime `dependencies` is currently empty (UI5 library; consumers bring OpenUI5)
 
 - Install stable: `npm i ui5-webmcp@latest` (or a pinned version).
 - Install pre-release: `npm i ui5-webmcp@next`.
-- Library resources: `node_modules/ui5-webmcp/dist/resources/ui5/webmcp`.
+- Declare the library in the app `manifest.json` / `ui5.yaml` like any reuse lib (`ui5.webmcp`). For standalone app builds that must embed the lib, add `builder.settings.includeDependency: [ui5.webmcp]`.
+- Types: package `"types"` → `dist/index.d.ts`. Optional peer: `webmcp-types`.
