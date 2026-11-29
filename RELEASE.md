@@ -11,7 +11,7 @@ How dependency updates and releases are automated in this repo.
 | **Open a PR** | CI runs: PR-title check + type-check + UI5 build + ESLint + UI5 linter + QUnit. If the PR targets `main`, the **stable-release deps guard** also runs. Use [Conventional Commits](COMMITS.md). |
 | **Merge to `next`** | **Publish package** workflow runs: **semantic-release** publishes a new pre-release (e.g. `1.0.0-next.1`) to dist-tag **next**, only if there are release-worthy commits since the last tag. |
 | **Merge to `main`** | **Publish package** workflow runs (GitHub Environment `production`). Semantic-release publishes the stable version (e.g. `1.0.0`) to dist-tag **latest**, then back-merges into `next`. |
-| **Result** | New version on npmjs (`ui5-webmcp`), GitHub Release, and `CHANGELOG.md` updated from your commit messages. |
+| **Result** | New version on npmjs (`ui5-webmcp`) + GitHub Release notes from conventional commits. Repo `package.json` stays at `0.0.0` (semantic-release sets the publish version in CI; no `@semantic-release/git` commit). |
 
 **To release:** Write conventional commits → open PR → merge. No manual version bump or `npm publish`.
 
@@ -119,8 +119,8 @@ Without the packaged `ui5.yaml`, UI5 CLI logs `Module ui5-webmcp neither provide
 
 1. **Create branch `next`** from `main` if it does not exist yet.
 2. **Environments:** `production` (deployment branch: `main`), `pre-release` (deployment branch: `next`).
-3. **Repository ruleset `Protect main`:** PR required (1 review, squash only), required CI checks, no force-push / delete. **Admin** role may bypass. On **user-owned** repos GitHub rejects adding the built-in GitHub Actions app as a ruleset bypass actor — so `GITHUB_TOKEN` cannot push `chore(release)` commits past the ruleset. If Publish fails on the git push step, use a fine-grained PAT / GitHub App as `GH_TOKEN` for that job, or drop `@semantic-release/git` and keep versioning on npm + GitHub Releases only.
-4. **Actions permissions:** workflow default `contents: write` + job `id-token: write` for OIDC. No npm PAT after trusted publisher is configured.
+3. **Repository ruleset `Protect main`:** PR required (1 review, squash only), required CI checks, no force-push / delete. **Admin** role may bypass. We follow semantic-release’s recommendation and **do not** use `@semantic-release/git`, so protected `main` does not need a GitHub App / PAT just to bump files in-repo.
+4. **Actions permissions:** workflow default `contents: write` + job `id-token: write` for OIDC. **Do not** set `registry-url` on `actions/setup-node` in the release job (breaks OIDC → `EINVALIDNPMTOKEN`). No npm PAT after trusted publisher is configured.
 
 ### One-time npm trusted publisher setup (you do this on npmjs.com)
 

@@ -130,4 +130,4 @@ Requires **Node.js ≥ 24.11.1**. `npm ci` ignores scripts by default; use `npm 
 | `main` | `latest` | Stable |
 | `next` | `next` | Pre-release |
 
-semantic-release writes `CHANGELOG.md`, publishes via **OIDC trusted publishing**, and creates a GitHub Release. Day-to-day work lands on `next`; promote via PR to `main`. Details: [RELEASE.md](RELEASE.md).
+semantic-release publishes via **OIDC trusted publishing** and creates a **GitHub Release**. Day-to-day work lands on `next`; promote via PR to `main`. Details: [RELEASE.md](RELEASE.md).

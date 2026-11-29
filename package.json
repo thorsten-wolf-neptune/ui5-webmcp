@@ -67,9 +67,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@openui5/types": "1.148.11",
-    "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/exec": "^7.1.0",
-    "@semantic-release/git": "^11.0.1",
     "@ui5/cli": "^4.1.0",
     "@ui5/linter": "^1.23.10",
     "@ui5/ts-interface-generator": "^0.12.0",

@@ -2,7 +2,7 @@
 
 All commits in this repo should follow [Conventional Commits](https://www.conventionalcommits.org/) so that:
 
-- **semantic-release** can decide the next version (patch / minor / major) and generate **CHANGELOG.md**
+- **semantic-release** can decide the next version (patch / minor / major) and write **GitHub Release** notes
 - **CI** can validate PR titles (squash-merge → release commit)
 - GitHub Release notes stay readable
 
