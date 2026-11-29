@@ -118,7 +118,7 @@ export default class WebMcpTool extends Element {
 
 	public init(): void {
 		super.init();
-		const execute = this.getExecute() as WebMcpExecuteFn | null;
+		const execute = this.getExecute();
 		if (execute) {
 			this._executeFn = execute;
 		}
@@ -422,9 +422,7 @@ export default class WebMcpTool extends Element {
 		options?: ToolExecuteCallbackOptions
 	): Promise<unknown> {
 		const name = this.getName();
-		const fn =
-			this._executeFn ??
-			(this.getExecute() as unknown as WebMcpExecuteFn | null);
+		const fn = this._executeFn ?? this.getExecute();
 		if (!fn) {
 			const error = new Error(
 				`WebMcpTool "${name}" has no execute handler`
