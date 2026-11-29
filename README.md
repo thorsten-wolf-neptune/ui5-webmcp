@@ -1,4 +1,8 @@
-# ui5-webmcp
+<p align="center">
+  <img src="docs/assets/ui5-webmcp-logo.png" alt="ui5-webmcp" width="280" />
+</p>
+
+<h1 align="center">ui5-webmcp</h1>
 
 <p align="center">
   <a href="https://github.com/thorsten-wolf-neptune/ui5-webmcp/actions/workflows/ci.yml"><img src="https://github.com/thorsten-wolf-neptune/ui5-webmcp/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -130,4 +134,4 @@ Requires **Node.js ≥ 24.11.1**. `npm ci` ignores scripts by default; use `npm 
 | `main` | `latest` | Stable |
 | `next` | `next` | Pre-release |
 
-semantic-release publishes via **OIDC trusted publishing** and creates a **GitHub Release**. Day-to-day work lands on `next`; promote via PR to `main`. Details: [RELEASE.md](RELEASE.md).
+semantic-release publishes via **OIDC trusted publishing** and creates a **GitHub Release** (release notes). Day-to-day work lands on `next`; promote via PR to `main`. Details: [RELEASE.md](RELEASE.md).

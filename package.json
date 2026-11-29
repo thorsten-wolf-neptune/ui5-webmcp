@@ -6,6 +6,7 @@
   "files": [
     "LICENSE",
     "README.md",
+    "docs/assets/ui5-webmcp-logo.png",
     "ui5.yaml",
     "dist/index.d.ts",
     "dist/resources/**/*.js",
