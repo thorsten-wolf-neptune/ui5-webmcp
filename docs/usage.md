@@ -37,7 +37,7 @@ sequenceDiagram
 | **Destroy host** | Parent `destroy()` destroys dependents → each `WebMcpTool.exit()`. |
 | **Unregister** | `exit()` → `abort()`. WebMCP drops the tool. No `unregisterTool` call. |
 
-If the tool is **not** a dependent, destroying the host does nothing to WebMCP — you must `abort()` yourself.
+If the tool is **not** a dependent, destroying the host does nothing to WebMCP — destroy the `WebMcpTool` Element itself (`tool.destroy()`). That aborts registration. There is no public `abort()` method.
 
 ### Two different `AbortSignal`s
 
