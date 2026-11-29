@@ -119,8 +119,8 @@ Without the packaged `ui5.yaml`, UI5 CLI logs `Module ui5-webmcp neither provide
 
 1. **Create branch `next`** from `main` if it does not exist yet.
 2. **Environments:** `production` (deployment branch: `main`), `pre-release` (deployment branch: `next`).
-3. **Repository ruleset on `main`:** require CI checks + PR review; block direct pushes. Allow **github-actions[bot]** (or “Allow GitHub Actions to create and approve pull requests” / ruleset bypass for Actions) so semantic-release can push the `chore(release)` commit and tags with `GITHUB_TOKEN`.
-4. **Actions permissions:** allow `contents: write` and `id-token: write` for workflows. No npm PAT after trusted publisher is configured.
+3. **Repository ruleset `Protect main`:** PR required (1 review, squash only), required CI checks, no force-push / delete. **Admin** role may bypass. On **user-owned** repos GitHub rejects adding the built-in GitHub Actions app as a ruleset bypass actor — so `GITHUB_TOKEN` cannot push `chore(release)` commits past the ruleset. If Publish fails on the git push step, use a fine-grained PAT / GitHub App as `GH_TOKEN` for that job, or drop `@semantic-release/git` and keep versioning on npm + GitHub Releases only.
+4. **Actions permissions:** workflow default `contents: write` + job `id-token: write` for OIDC. No npm PAT after trusted publisher is configured.
 
 ### One-time npm trusted publisher setup (you do this on npmjs.com)
 
