@@ -48,22 +48,20 @@ jobs:
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
-          # semantic-release pushes the `chore(release)` commit + tag with GITHUB_TOKEN.
-          # Ensure Actions has contents: write (workflow permissions above) and that any
-          # branch ruleset allows github-actions[bot] to push release commits/tags.
-          token: ${{ secrets.GITHUB_TOKEN }}
-          persist-credentials: true
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
+          # Do NOT set registry-url here — it writes an .npmrc that breaks
+          # semantic-release OIDC auth (EINVALIDNPMTOKEN). See semantic-release.org.
           node-version: "24"
-          registry-url: "https://registry.npmjs.org"
-          # Required for npm trusted publishing / OIDC
           package-manager-cache: false
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
+
+      - name: Verify dependency provenance
+        run: npm audit signatures
 
       - name: Build
         run: npm run build

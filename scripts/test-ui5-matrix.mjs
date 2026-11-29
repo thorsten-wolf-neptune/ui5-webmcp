@@ -1,16 +1,25 @@
 #!/usr/bin/env node
 /**
  * Run QUnit against an OpenUI5 framework version matrix.
- * Override with UI5_MATRIX="1.71.73,1.108.38" or a single UI5_VERSION.
+ * Override with UI5_MATRIX="1.71.82,1.136.22" or a single UI5_VERSION.
  *
- * Uses `ui5 serve --framework-version` so ui5.yaml stays on the current pin.
+ * Uses `ui5 serve --framework-version` so ui5-dev.yaml / matrix config stay on the pin.
  */
 import { spawn } from "node:child_process";
 import { writeFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-const DEFAULT_MATRIX = ["1.71.73", "1.108.38", "1.120.25", "1.148.11"];
+/** Latest OpenUI5 npm patches for each major FES / cloud LTS line. */
+const DEFAULT_MATRIX = [
+	"1.71.82", // FES 6.0
+	"1.84.59", // FES 2020
+	"1.96.49", // FES 2021
+	"1.108.55", // FES 2022
+	"1.120.51", // FES 2023
+	"1.136.22", // FES 2025
+	"1.148.11", // cloud LTS (ui5-dev.yaml pin)
+];
 
 function resolveMatrix() {
 	if (process.env.UI5_VERSION) {
@@ -23,9 +32,9 @@ function resolveMatrix() {
 }
 
 function suiteUrl(version) {
-	// 1.71 Test Starter does not rewrite `ui5://` page URLs — use the legacy suite.
-	// Do not use parseFloat: parseFloat("1.108.38") === 1.108 and wrongly looks "old".
-	return /^1\.71(\.|$)/.test(version)
+	// Pre-1.96 Test Starter needs the legacy suite page paths.
+	// Do not use parseFloat: parseFloat("1.108.38") === 1.108.
+	return /^1\.(71|84)(\.|$)/.test(version)
 		? "http://localhost:8090/test-resources/ui5/webmcp/legacy/testsuite.qunit.html"
 		: "http://localhost:8090/test-resources/ui5/webmcp/testsuite.qunit.html";
 }

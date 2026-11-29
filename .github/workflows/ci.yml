@@ -79,8 +79,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # LTS / FES matrix — see README version table. "current" matches ui5.yaml pin.
-        ui5: ["1.71.73", "1.108.38", "1.120.25", "1.148.11"]
+        # Every major SAP Fiori front-end server UI5 line + current cloud LTS.
+        # Patches = latest @openui5/sap.ui.core on npm (may lag SAPUI5 CDN slightly).
+        # See docs/upstream.md.
+        ui5:
+          - "1.71.82"   # FES 6.0
+          - "1.84.59"   # FES 2020
+          - "1.96.49"   # FES 2021
+          - "1.108.55"  # FES 2022
+          - "1.120.51"  # FES 2023
+          - "1.136.22"  # FES 2025
+          - "1.148.11"  # cloud LTS (matches ui5-dev.yaml pin)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -114,8 +123,8 @@ jobs:
           node -e "
             const fs = require('fs');
             const v = process.env.UI5_VERSION;
-            // Do not use parseFloat: parseFloat("1.108.38") === 1.108.
-            const url = /^1\.71(\.|$)/.test(v)
+            // Pre-1.96 Test Starter does not rewrite modern page URLs.
+            const url = /^1\.(71|84)(\.|$)/.test(v)
               ? 'http://localhost:8090/test-resources/ui5/webmcp/legacy/testsuite.qunit.html'
               : 'http://localhost:8090/test-resources/ui5/webmcp/testsuite.qunit.html';
             fs.writeFileSync('ui5-test-runner.matrix.json', JSON.stringify({

@@ -1,0 +1,22 @@
+{
+  "name": "ui5-webmcp-npm-consumer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TypeScript OpenUI5 todo app that installs ui5-webmcp from npm and demos schemaFromFields + addDependent",
+  "scripts": {
+    "prove": "node prove.mjs",
+    "tree": "ui5 tree",
+    "start": "ui5 serve --port 8082 --open index.html",
+    "build": "ui5 build --all",
+    "ts-typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "ui5-webmcp": "next"
+  },
+  "devDependencies": {
+    "@openui5/types": "1.148.11",
+    "@ui5/cli": "^4.1.0",
+    "typescript": "~6.0.3",
+    "ui5-tooling-transpile": "^3.14.1"
+  }
+}

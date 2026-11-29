@@ -42,5 +42,13 @@ export default tseslint.config(
 			"@typescript-eslint/no-misused-promises": "off",
 			"@typescript-eslint/require-await": "off",
 		},
+	},
+	{
+		// Sample apps: WebMCP `execute` is async by contract even when the
+		// body has no `await` yet (sync model updates in demos).
+		files: ["examples/**/*.{ts,tsx}"],
+		rules: {
+			"@typescript-eslint/require-await": "off",
+		},
 	}
 );

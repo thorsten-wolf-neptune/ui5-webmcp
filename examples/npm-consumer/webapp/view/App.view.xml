@@ -1,0 +1,84 @@
+<mvc:View
+	controllerName="ui5.webmcp.npm.consumer.controller.App"
+	xmlns:mvc="sap.ui.core.mvc"
+	xmlns="sap.m"
+	xmlns:core="sap.ui.core"
+	xmlns:f="sap.ui.layout.form"
+	displayBlock="true"
+	height="100%">
+	<App>
+		<Page title="Todo · ui5-webmcp from npm" class="sapUiResponsiveContentPadding">
+			<subHeader>
+				<Toolbar>
+					<Title text="{/meta/subtitle}" level="H5" />
+					<ToolbarSpacer />
+					<ObjectStatus
+						id="webmcpStatus"
+						text="{/meta/webmcpLabel}"
+						state="{/meta/webmcpState}" />
+				</Toolbar>
+			</subHeader>
+			<content>
+				<VBox class="sapUiSmallMargin">
+					<f:SimpleForm
+						id="todoForm"
+						editable="true"
+						layout="ColumnLayout"
+						title="Add todo (human UI + agent schema source)">
+						<Label text="Text" labelFor="todoText" />
+						<Input
+							id="todoText"
+							value="{/draft/text}"
+							required="true"
+							placeholder="Buy milk"
+							submit=".onAddPress" />
+						<Label text="Urgent" labelFor="todoUrgent" />
+						<CheckBox id="todoUrgent" selected="{/draft/urgent}" text="Mark as urgent" />
+						<Label text="Priority" labelFor="todoPriority" />
+						<Select id="todoPriority" selectedKey="{/draft/priority}" width="12rem">
+							<core:Item key="low" text="Low" />
+							<core:Item key="normal" text="Normal" />
+							<core:Item key="high" text="High" />
+						</Select>
+						<Button
+							id="addButton"
+							text="Add"
+							type="Emphasized"
+							press=".onAddPress"
+							class="sapUiSmallMarginTop" />
+					</f:SimpleForm>
+
+					<List
+						id="todoList"
+						headerText="Todos"
+						items="{/todos}"
+						mode="Delete"
+						delete=".onDelete"
+						noDataText="No todos yet — add one or let an agent call add_todo">
+						<StandardListItem
+							title="{text}"
+							description="{= (${urgent} ? 'Urgent · ' : '') + 'Priority: ' + ${priority} }"
+							info="{priority}"
+							infoState="{= ${priority} === 'high' ? 'Error' : (${priority} === 'low' ? 'Success' : 'None') }"
+							type="Inactive" />
+					</List>
+
+					<MessageStrip
+						id="lifecycleHint"
+						text="{/meta/lifecycleHint}"
+						type="Information"
+						showIcon="true"
+						class="sapUiSmallMarginTop" />
+				</VBox>
+			</content>
+			<footer>
+				<OverflowToolbar>
+					<Button text="Destroy list" type="Reject" press=".onDestroyList" />
+					<Button text="Recreate list + remount tools" press=".onRecreateList" />
+					<ToolbarSpacer />
+					<Button text="Show schemaFromFields JSON" press=".onShowSchema" />
+				</OverflowToolbar>
+			</footer>
+		</Page>
+	</App>
+</mvc:View>

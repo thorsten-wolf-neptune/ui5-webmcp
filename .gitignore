@@ -20,10 +20,10 @@ yarn-error.log*
 
 # Dependency directories
 node_modules/
+tmp/
 
 .DS_Store
 .env
-.ui5-tooling-modules/*
 
 # Auth-bearing npmrc only — the committed `.npmrc` is scripts-safe and has no tokens.
 .npmrc.local

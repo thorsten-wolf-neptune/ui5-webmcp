@@ -12,9 +12,25 @@ declare module "./WebMcpTool" {
         title?: string | PropertyBindingInfo;
         description?: string | PropertyBindingInfo;
         inputSchema?: (object | null) | PropertyBindingInfo | `{${string}}`;
-        execute?: (Function | null) | PropertyBindingInfo | `{${string}}`;
+
+        /**
+         * Optional JSON Schema for structured tool results (`webmcp-types` ≥ 0.2).
+        Omit for plain / free-form return values.
+         */
+        outputSchema?: (object | null) | PropertyBindingInfo | `{${string}}`;
+        execute?: (WebMcpExecuteFn | null) | PropertyBindingInfo | `{${string}}`;
         readOnlyHint?: boolean | PropertyBindingInfo | `{${string}}`;
         untrustedContentHint?: boolean | PropertyBindingInfo | `{${string}}`;
+
+        /**
+         * Significant / hard-to-reverse side effects (booking, payments, …).
+         */
+        consequentialHint?: boolean | PropertyBindingInfo | `{${string}}`;
+
+        /**
+         * Tool is meant for developer/debug tooling rather than end users.
+         */
+        debuggingHint?: boolean | PropertyBindingInfo | `{${string}}`;
 
         /**
          * Secure origins this tool is exposed to (cross-origin), e.g. `["https://partner.example"]`.
@@ -55,9 +71,23 @@ declare module "./WebMcpTool" {
         getInputSchema(): object | null;
         setInputSchema(inputSchema: object | null): this;
 
+        // property: outputSchema
+
+        /**
+         * Optional JSON Schema for structured tool results (`webmcp-types` ≥ 0.2).
+        Omit for plain / free-form return values.
+         */
+        getOutputSchema(): object | null;
+
+        /**
+         * Optional JSON Schema for structured tool results (`webmcp-types` ≥ 0.2).
+        Omit for plain / free-form return values.
+         */
+        setOutputSchema(outputSchema: object | null): this;
+
         // property: execute
-        getExecute(): Function | null;
-        setExecute(execute: Function | null): this;
+        getExecute(): WebMcpExecuteFn | null;
+        setExecute(execute: WebMcpExecuteFn | null): this;
 
         // property: readOnlyHint
         getReadOnlyHint(): boolean;
@@ -66,6 +96,30 @@ declare module "./WebMcpTool" {
         // property: untrustedContentHint
         getUntrustedContentHint(): boolean;
         setUntrustedContentHint(untrustedContentHint: boolean): this;
+
+        // property: consequentialHint
+
+        /**
+         * Significant / hard-to-reverse side effects (booking, payments, …).
+         */
+        getConsequentialHint(): boolean;
+
+        /**
+         * Significant / hard-to-reverse side effects (booking, payments, …).
+         */
+        setConsequentialHint(consequentialHint: boolean): this;
+
+        // property: debuggingHint
+
+        /**
+         * Tool is meant for developer/debug tooling rather than end users.
+         */
+        getDebuggingHint(): boolean;
+
+        /**
+         * Tool is meant for developer/debug tooling rather than end users.
+         */
+        setDebuggingHint(debuggingHint: boolean): this;
 
         // property: exposedTo
 

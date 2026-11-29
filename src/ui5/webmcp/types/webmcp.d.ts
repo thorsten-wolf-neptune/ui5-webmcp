@@ -8,8 +8,9 @@
  */
 
 /**
- * JSON Schema subset for richer `inputSchema` IntelliSense (official types use `object`).
- * Prefer a full Draft package if you need exhaustive validation.
+ * JSON Schema subset for richer `inputSchema` / `outputSchema` IntelliSense.
+ * Official `webmcp-types` still types those fields as `object` at runtime; ≥ 0.2.1
+ * also infers execute I/O when schemas are written as `const` literals.
  */
 type JsonSchemaTypeName =
 	| "object"

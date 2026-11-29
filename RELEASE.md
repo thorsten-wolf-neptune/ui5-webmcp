@@ -11,7 +11,7 @@ How dependency updates and releases are automated in this repo.
 | **Open a PR** | CI runs: PR-title check + type-check + UI5 build + ESLint + UI5 linter + QUnit. If the PR targets `main`, the **stable-release deps guard** also runs. Use [Conventional Commits](COMMITS.md). |
 | **Merge to `next`** | **Publish package** workflow runs: **semantic-release** publishes a new pre-release (e.g. `1.0.0-next.1`) to dist-tag **next**, only if there are release-worthy commits since the last tag. |
 | **Merge to `main`** | **Publish package** workflow runs (GitHub Environment `production`). Semantic-release publishes the stable version (e.g. `1.0.0`) to dist-tag **latest**, then back-merges into `next`. |
-| **Result** | New version on npmjs (`ui5-webmcp`), GitHub Release, and `CHANGELOG.md` updated from your commit messages. |
+| **Result** | New version on npmjs (`ui5-webmcp`) + **GitHub Release** notes (automatic). No in-repo `CHANGELOG.md` commit and **no GitHub/npm PATs** — OIDC + `GITHUB_TOKEN` only. Related PRs get a **`released on @next`** / **`released`** label. A success **comment** is posted only for stable (`main` → `latest`) so pre-releases do not spam the same PR twice when promoted. |
 
 **To release:** Write conventional commits → open PR → merge. No manual version bump or `npm publish`.
 
@@ -81,8 +81,8 @@ After a stable release on `main`, the **`back-merge`** job merges `main` into `n
 | **Dependabot security updates** | Always target **main** (GitHub built-in) |
 | **Stable release** | Push to **main** → dist-tag **latest** |
 | **Pre-release** | Push to **next** → dist-tag **next** |
-| **CI gates** | `ts-typecheck` + `ui5 build` + ESLint + `@ui5/linter` + QUnit matrix (OpenUI5 **1.71 / 1.108 / 1.120 / current**) |
-| **Upstream watch** | Weekly WebMCP Chrome Status / spec / blog drift → Issue (`webmcp-upstream`) |
+| **CI gates** | `ts-typecheck` + `ui5 build` + ESLint + `@ui5/linter` + QUnit matrix (OpenUI5 **1.71 / 1.84 / 1.96 / 1.108 / 1.120 / 1.136 / 1.148**) |
+| **Upstream watch** | Weekly Chrome Status / spec / blog drift → Issue (`webmcp-upstream`); adaptations logged in `docs/webmcp-changes.md` |
 | **npm publish** | OIDC trusted publishing (`id-token: write`) — no npm PAT |
 
 ---
@@ -100,24 +100,37 @@ The repo commits [`.npmrc`](.npmrc) with `ignore-scripts=true`. CI uses `npm ci 
 
 ### Published tarball (consumers)
 
-The npm package ships **built `dist/` only** (no `src`, no `ui5.yaml`). Keep `ui5.yaml` in git for local development; do not list it in `package.json` `files`.
+The npm package ships **built library output** plus a **consumer `ui5.yaml`**. Development sources stay in git only.
 
 | Path in package | Content |
 |-----------------|---------|
-| `dist/resources/ui5/webmcp/` | Built UI5 library |
+| `ui5.yaml` | Consumer descriptor — `resources.configuration.paths.src: dist/resources` so UI5 CLI treats the package as library `ui5.webmcp` |
+| `dist/resources/ui5/webmcp/` | Built UI5 library (`.js`, `-dbg.js`, `.d.ts`, preload, `.library`, `manifest.json`) |
+| `dist/index.d.ts` | Package TypeScript entry |
+| `LICENSE`, `README.md` | Always included |
+
+Not published: `src/`, `test/`, `ui5-dev.yaml` / `ui5-matrix.yaml` / `ui5-dist.yaml`, `dist/test-resources/` (playgrounds / QUnit), source maps, copied `.ts` under `dist`.
+
+Root `ui5.yaml` is the **published** descriptor (no prepack swap — `.npmrc` has `ignore-scripts=true`). Local develop/build/serve use `--config ui5-dev.yaml`.
+
+Without the packaged `ui5.yaml`, UI5 CLI logs `Module ui5-webmcp neither provides a project nor an extension` and skips the dependency.
 
 ### One-time GitHub setup (org / repo admin)
 
 1. **Create branch `next`** from `main` if it does not exist yet.
 2. **Environments:** `production` (deployment branch: `main`), `pre-release` (deployment branch: `next`).
-3. **Repository ruleset on `main`:** require CI checks + PR review; block direct pushes. Allow **github-actions[bot]** (or “Allow GitHub Actions to create and approve pull requests” / ruleset bypass for Actions) so semantic-release can push the `chore(release)` commit and tags with `GITHUB_TOKEN`.
-4. **Actions permissions:** allow `contents: write` and `id-token: write` for workflows. No npm PAT after trusted publisher is configured.
+3. **Repository ruleset `Protect main`:** PR required (1 review, squash only), required CI checks, no force-push / delete. **Admin** role may bypass. We do **not** use `@semantic-release/git` (would need a PAT/App to push past the ruleset on a user-owned repo). Release notes live on **GitHub Releases**.
+4. **Actions permissions:** workflow default `contents: write` + job `id-token: write` for OIDC. **Do not** set `registry-url` on `actions/setup-node` in the release job (breaks OIDC → `EINVALIDNPMTOKEN`). No npm PAT after trusted publisher is configured. No GitHub PAT for releases.
 
 ### One-time npm trusted publisher setup (you do this on npmjs.com)
 
 Do this **before** the first real publish. npm expires unused trusted-publisher configs after ~2 days — run a successful OIDC publish within that window.
 
-1. Claim the package name **`ui5-webmcp`** (first publish bootstrap: short-lived granular token **or** npm’s create-package + trusted publisher flow).
+1. Claim the package name with a one-time interactive bootstrap (OTP login). Package version is **`0.0.0`** so semantic-release can still publish `1.0.0` later:
+   ```bash
+   npm run build
+   npm publish --access public
+   ```
 2. On the package page → **Trusted Publisher** → **GitHub Actions**:
    - **Organization or user:** `thorsten-wolf-neptune`
    - **Repository:** `ui5-webmcp`
@@ -127,7 +140,7 @@ Do this **before** the first real publish. npm expires unused trusted-publisher 
    - Environment name **`pre-release`** (GitHub branch **`next`** → npm dist-tag **`next`**)
    - Env names must match `environment:` in `.github/workflows/publish.yml`.
 4. Ensure the GitHub repo is **public** so npm provenance is generated automatically.
-5. After the first green OIDC publish: Publishing access → prefer disallow long-lived tokens; revoke any bootstrap token.
+5. After the first successful OIDC publish: revoke any classic npm access tokens used for bootstrap, and set package Publishing access to disallow long-lived tokens (OIDC Trusted Publisher only). Do not store `NPM_TOKEN` in GitHub Actions secrets.
 
 ---
 
@@ -142,8 +155,14 @@ Runtime `dependencies` is currently empty (UI5 library; consumers bring OpenUI5)
 
 ---
 
+## What is not published
+
+Root `package.json` `files` is an allow-list. `npm pack` / publish never include `examples/`, `src/`, `test/`, workflows, or other repo tooling. Library build (`ui5 build --config ui5-dev.yaml`) only compiles `src/` → `dist/`. Samples under `examples/` stay in the repository; they are not package contents.
+
 ## Consumers
 
 - Install stable: `npm i ui5-webmcp@latest` (or a pinned version).
 - Install pre-release: `npm i ui5-webmcp@next`.
-- Library resources: `node_modules/ui5-webmcp/dist/resources/ui5/webmcp`.
+- Declare the library in the app `manifest.json` / `ui5.yaml` like any reuse lib (`ui5.webmcp`). For standalone app builds that must embed the lib, add `builder.settings.includeDependency: [ui5.webmcp]`.
+- Types: package `"types"` → `dist/index.d.ts`. Optional peer: `webmcp-types`.
+- Local proof: `examples/npm-consumer` pins `"ui5-webmcp": "next"` so each install follows the current `next` dist-tag.

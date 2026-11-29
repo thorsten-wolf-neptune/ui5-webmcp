@@ -10,8 +10,13 @@ import WebMcp from "./WebMcp";
  * App `execute` handler. Chrome 153.0.8009.0+ always passes `{ signal }` as the
  * second argument (execution cancel — not the registerTool unregister signal).
  * One-argument handlers remain valid.
+ *
+ * Exported so consumers get IntelliSense beyond the generic `Function` that
+ * `@ui5/ts-interface-generator` emits for metadata `type: "function"`
+ * (see UI5/typescript#406; narrowed again in `WebMcpTool.gen.d.ts` via
+ * `scripts/patch-webmcptool-gen-types.mjs`).
  */
-type WebMcpExecuteFn = (
+export type WebMcpExecuteFn = (
 	input: object,
 	options?: ToolExecuteCallbackOptions
 ) => Promise<unknown>;
@@ -21,6 +26,12 @@ const LOG_COMPONENT = "ui5.webmcp.WebMcpTool";
 /**
  * Non-visual UI5 Element that registers a WebMCP tool on `document.modelContext`
  * for the lifetime of this Element (typically as a Control `dependent`).
+ *
+ * Flow:
+ * 1. Property changes call `_scheduleRegistration` (batched via `queueMicrotask`).
+ * 2. `_refreshRegistration` aborts any prior registration, then `registerTool`.
+ * 3. `_registrationGeneration` ignores stale async results if a newer refresh started.
+ * 4. Destroy / `enabled=false` aborts via `AbortController` → browser drops the tool.
  *
  * @namespace ui5.webmcp
  * @name ui5.webmcp.WebMcpTool
@@ -33,11 +44,18 @@ export default class WebMcpTool extends Element {
 		super(id, settings);
 	}
 
+	/** Aborts the active `registerTool` (unregister). */
 	private _abortController: AbortController | null = null;
-	private _executeRef: WebMcpExecuteFn | null = null;
+	/** Live execute handler (avoids re-register when only `execute` changes). */
+	private _executeFn: WebMcpExecuteFn | null = null;
 	private _registered = false;
-	private _syncToken = 0;
-	private _syncScheduled = false;
+	/**
+	 * Bumps on every refresh. After `await registerTool`, ignore the result if a
+	 * newer refresh already started (stale generation).
+	 */
+	private _registrationGeneration = 0;
+	/** True while a microtask is queued to coalesce property bursts. */
+	private _registrationQueued = false;
 
 	static readonly metadata: MetadataOptions = {
 		library: "ui5.webmcp",
@@ -46,9 +64,22 @@ export default class WebMcpTool extends Element {
 			title: { type: "string", defaultValue: "" },
 			description: { type: "string", defaultValue: "" },
 			inputSchema: { type: "object", defaultValue: null },
+			/**
+			 * Optional JSON Schema for structured tool results (`webmcp-types` ≥ 0.2).
+			 * Omit for plain / free-form return values.
+			 */
+			outputSchema: { type: "object", defaultValue: null },
 			execute: { type: "function", defaultValue: null, bindable: false },
 			readOnlyHint: { type: "boolean", defaultValue: false },
 			untrustedContentHint: { type: "boolean", defaultValue: false },
+			/**
+			 * Significant / hard-to-reverse side effects (booking, payments, …).
+			 */
+			consequentialHint: { type: "boolean", defaultValue: false },
+			/**
+			 * Tool is meant for developer/debug tooling rather than end users.
+			 */
+			debuggingHint: { type: "boolean", defaultValue: false },
 			/**
 			 * Secure origins this tool is exposed to (cross-origin), e.g. `["https://partner.example"]`.
 			 */
@@ -81,102 +112,104 @@ export default class WebMcpTool extends Element {
 		},
 	};
 
-	/**
-	 * Feature-detects the current WebMCP imperative API.
-	 */
 	public static isSupported(): boolean {
 		return WebMcp.isSupported();
 	}
 
 	public init(): void {
 		super.init();
-		const execute = this.getExecute() as WebMcpExecuteFn | null;
+		const execute = this.getExecute();
 		if (execute) {
-			this._executeRef = execute;
+			this._executeFn = execute;
 		}
-		this._scheduleSync();
+		this._scheduleRegistration();
 	}
 
 	public exit(): void {
-		this._unregister();
+		this._abortRegistration();
 		super.exit();
 	}
 
-	/**
-	 * Whether this tool is currently registered with the browser ModelContext.
-	 */
 	public isRegistered(): boolean {
 		return this._registered;
 	}
 
+	// --- property setters (tool dictionary → re-register; execute alone does not) ---
+
 	public setExecute(fn: WebMcpExecuteFn | null): this {
 		this.setProperty("execute", fn, true);
-		this._executeRef = fn;
-		// Registration wrapper always reads _executeRef; no re-register needed.
+		this._executeFn = fn;
 		return this;
 	}
 
 	public setEnabled(enabled: boolean): this {
-		this.setProperty("enabled", enabled);
-		this._scheduleSync();
-		return this;
+		return this._setToolProperty("enabled", enabled);
 	}
 
 	public setName(name: string): this {
-		this.setProperty("name", name);
-		this._scheduleSync();
-		return this;
+		return this._setToolProperty("name", name);
 	}
 
 	public setTitle(title: string): this {
-		this.setProperty("title", title);
-		this._scheduleSync();
-		return this;
+		return this._setToolProperty("title", title);
 	}
 
 	public setDescription(description: string): this {
-		this.setProperty("description", description);
-		this._scheduleSync();
-		return this;
+		return this._setToolProperty("description", description);
 	}
 
 	public setInputSchema(schema: JsonSchema | null): this {
-		this.setProperty("inputSchema", schema);
-		this._scheduleSync();
-		return this;
+		return this._setToolProperty("inputSchema", schema);
+	}
+
+	public setOutputSchema(schema: JsonSchema | null): this {
+		return this._setToolProperty("outputSchema", schema);
 	}
 
 	public setReadOnlyHint(hint: boolean): this {
-		this.setProperty("readOnlyHint", hint);
-		this._scheduleSync();
-		return this;
+		return this._setToolProperty("readOnlyHint", hint);
 	}
 
 	public setUntrustedContentHint(hint: boolean): this {
-		this.setProperty("untrustedContentHint", hint);
-		this._scheduleSync();
-		return this;
+		return this._setToolProperty("untrustedContentHint", hint);
+	}
+
+	public setConsequentialHint(hint: boolean): this {
+		return this._setToolProperty("consequentialHint", hint);
+	}
+
+	public setDebuggingHint(hint: boolean): this {
+		return this._setToolProperty("debuggingHint", hint);
 	}
 
 	public setExposedTo(origins: string[] | null): this {
-		this.setProperty("exposedTo", origins);
-		this._scheduleSync();
+		return this._setToolProperty("exposedTo", origins);
+	}
+
+	private _setToolProperty(name: string, value: unknown): this {
+		this.setProperty(name, value);
+		this._scheduleRegistration();
 		return this;
 	}
 
-	private _scheduleSync(): void {
-		if (this._syncScheduled) {
+	// --- registration lifecycle ---
+
+	/**
+	 * Batch many property writes (constructor / XML) into one browser register.
+	 */
+	private _scheduleRegistration(): void {
+		if (this._registrationQueued) {
 			return;
 		}
-		this._syncScheduled = true;
-		// Coalesce property bursts (constructor / XML factory) into one register call.
+		this._registrationQueued = true;
 		queueMicrotask(() => {
-			this._syncScheduled = false;
-			void this._syncRegistration();
+			this._registrationQueued = false;
+			void this._refreshRegistration();
 		});
 	}
 
-	private _unregister(): void {
+	/** Abort in-flight / active registration so the browser drops the tool. */
+	private _abortRegistration(): void {
 		const wasRegistered = this._registered;
 		const name = this.getName();
 		if (this._abortController) {
@@ -190,9 +223,16 @@ export default class WebMcpTool extends Element {
 		}
 	}
 
-	private async _syncRegistration(): Promise<void> {
-		const token = ++this._syncToken;
-		this._unregister();
+	private _isCurrentGeneration(generation: number): boolean {
+		return generation === this._registrationGeneration;
+	}
+
+	/**
+	 * Tear down any current registration, then register again from current properties.
+	 */
+	private async _refreshRegistration(): Promise<void> {
+		const generation = ++this._registrationGeneration;
+		this._abortRegistration();
 
 		if (!this.getEnabled()) {
 			this._debugLog("info", "Skip register (enabled=false)");
@@ -216,30 +256,15 @@ export default class WebMcpTool extends Element {
 			return;
 		}
 
+		const modelContext = document.modelContext;
+		if (!modelContext) {
+			return;
+		}
+
 		const controller = new AbortController();
 		this._abortController = controller;
 
-		const title = this.getTitle();
-		const inputSchema = this.getInputSchema() as JsonSchema | null;
-		const tool: ModelContextTool = {
-			name,
-			description,
-			execute: async (
-				input: object,
-				options?: ToolExecuteCallbackOptions
-			) => this._invokeExecute(input, options),
-			annotations: {
-				readOnlyHint: this.getReadOnlyHint(),
-				untrustedContentHint: this.getUntrustedContentHint(),
-			},
-		};
-		if (title) {
-			tool.title = title;
-		}
-		if (inputSchema) {
-			tool.inputSchema = inputSchema;
-		}
-
+		const tool = this._buildToolDescriptor();
 		const options: ModelContextRegisterToolOptions = {
 			signal: controller.signal,
 		};
@@ -248,71 +273,156 @@ export default class WebMcpTool extends Element {
 			options.exposedTo = exposedTo as string[];
 		}
 
-		const modelContext = document.modelContext;
-		if (!modelContext) {
-			return;
+		await this._registerWithBrowser(modelContext, tool, options, generation);
+	}
+
+	private _buildToolDescriptor(): ModelContextTool {
+		const annotations: ToolAnnotations = {
+			readOnlyHint: this.getReadOnlyHint(),
+			untrustedContentHint: this.getUntrustedContentHint(),
+		};
+		if (this.getConsequentialHint()) {
+			annotations.consequentialHint = true;
 		}
+		if (this.getDebuggingHint()) {
+			annotations.debugging = true;
+		}
+
+		const tool: ModelContextTool = {
+			name: this.getName(),
+			description: this.getDescription(),
+			execute: async (
+				input: object,
+				options: ToolExecuteCallbackOptions
+			) => this._runExecute(input, options),
+			annotations,
+		};
+
+		const title = this.getTitle();
+		if (title) {
+			tool.title = title;
+		}
+		const inputSchema = this.getInputSchema() as JsonSchema | null;
+		if (inputSchema) {
+			tool.inputSchema = inputSchema;
+		}
+		const outputSchema = this.getOutputSchema() as JsonSchema | null;
+		if (outputSchema) {
+			tool.outputSchema = outputSchema;
+		}
+		return tool;
+	}
+
+	private async _registerWithBrowser(
+		modelContext: ModelContext,
+		tool: ModelContextTool,
+		options: ModelContextRegisterToolOptions,
+		generation: number
+	): Promise<void> {
+		const name = tool.name;
+
+		// Chrome 160+: agents wait while registerTool is in flight.
+		let releaseGate: (() => void) | undefined;
+		const gate = new Promise<void>((resolve) => {
+			releaseGate = resolve;
+		});
+		WebMcp.waitForToolsUntil(gate);
 
 		this._debugLog("info", `Registering tool "${name}"…`);
 
 		try {
 			await modelContext.registerTool(tool, options);
-			if (token !== this._syncToken || controller.signal.aborted) {
+			if (
+				!this._isCurrentGeneration(generation) ||
+				options.signal?.aborted
+			) {
 				return;
 			}
-			this._registered = true;
-			this._debugLog("info", `Registered tool "${name}"`);
-			this.fireRegistered();
+			this._markRegistered(name);
 		} catch (error) {
-			if (controller.signal.aborted || token !== this._syncToken) {
+			if (
+				!this._isCurrentGeneration(generation) ||
+				options.signal?.aborted
+			) {
 				return;
 			}
-			// Duplicate-name race (abort still in flight): retry once on a microtask.
-			const message =
-				error instanceof Error
-					? error.message
-					: typeof error === "string"
-						? error
-						: "registerTool failed";
-			if (/InvalidStateError|already registered|duplicate/i.test(message)) {
-				this._debugLog(
-					"warning",
-					`Duplicate name for "${name}", retrying once…`
-				);
-				await new Promise<void>((resolve) => queueMicrotask(resolve));
-				if (token !== this._syncToken || !this.getEnabled()) {
-					return;
-				}
-				try {
-					const retryController = new AbortController();
-					this._abortController = retryController;
-					options.signal = retryController.signal;
-					await modelContext.registerTool(tool, options);
-					if (token === this._syncToken && !retryController.signal.aborted) {
-						this._registered = true;
-						this._debugLog("info", `Registered tool "${name}" (retry)`);
-						this.fireRegistered();
-					}
-				} catch (retryError) {
-					this._debugLog(
-						"error",
-						`Failed to register tool "${name}"`,
-						retryError
-					);
-				}
-			} else {
-				this._debugLog("error", `Failed to register tool "${name}"`, error);
-			}
+			await this._retryRegisterIfDuplicate(
+				modelContext,
+				tool,
+				options,
+				generation,
+				error
+			);
+		} finally {
+			releaseGate?.();
 		}
 	}
 
-	private async _invokeExecute(
+	/**
+	 * If abort of the previous name is still settling, the browser may report
+	 * "already registered". Wait one microtask and try once more.
+	 */
+	private async _retryRegisterIfDuplicate(
+		modelContext: ModelContext,
+		tool: ModelContextTool,
+		options: ModelContextRegisterToolOptions,
+		generation: number,
+		error: unknown
+	): Promise<void> {
+		const name = tool.name;
+		const message = errorMessage(error);
+		if (!/InvalidStateError|already registered|duplicate/i.test(message)) {
+			this._debugLog("error", `Failed to register tool "${name}"`, error);
+			return;
+		}
+
+		this._debugLog(
+			"warning",
+			`Duplicate name for "${name}", retrying once…`
+		);
+		await new Promise<void>((resolve) => queueMicrotask(resolve));
+
+		if (!this._isCurrentGeneration(generation) || !this.getEnabled()) {
+			return;
+		}
+
+		try {
+			const retryController = new AbortController();
+			this._abortController = retryController;
+			options.signal = retryController.signal;
+			await modelContext.registerTool(tool, options);
+			if (
+				this._isCurrentGeneration(generation) &&
+				!retryController.signal.aborted
+			) {
+				this._markRegistered(name, true);
+			}
+		} catch (retryError) {
+			this._debugLog(
+				"error",
+				`Failed to register tool "${name}"`,
+				retryError
+			);
+		}
+	}
+
+	private _markRegistered(name: string, retried = false): void {
+		this._registered = true;
+		this._debugLog(
+			"info",
+			retried ? `Registered tool "${name}" (retry)` : `Registered tool "${name}"`
+		);
+		this.fireRegistered();
+	}
+
+	// --- execute ---
+
+	private async _runExecute(
 		input: object,
 		options?: ToolExecuteCallbackOptions
 	): Promise<unknown> {
 		const name = this.getName();
-		const fn =
-			this._executeRef ?? (this.getExecute() as unknown as WebMcpExecuteFn | null);
+		const fn = this._executeFn ?? this.getExecute();
 		if (!fn) {
 			const error = new Error(
 				`WebMcpTool "${name}" has no execute handler`
@@ -323,16 +433,24 @@ export default class WebMcpTool extends Element {
 		}
 		this._debugLog("info", `Executing tool "${name}"`, input);
 		try {
-			const result = await Promise.resolve(fn.call(this, input, options));
+			// `.call` is typed as `any` in lib.es5; narrow before assign.
+			const result: unknown = await Promise.resolve(
+				fn.call(this, input, options) as unknown
+			);
 			this._debugLog("info", `Executed tool "${name}"`, { input, result });
 			this.fireExecuted({ input, result });
 			return result;
-		} catch (error) {
-			this._debugLog("error", `Execute failed for "${name}"`, { input, error });
+		} catch (error: unknown) {
+			this._debugLog("error", `Execute failed for "${name}"`, {
+				input,
+				error,
+			});
 			this.fireExecuteFailed({ input, error });
 			throw error;
 		}
 	}
+
+	// --- logging ---
 
 	private _debugLog(
 		level: "info" | "warning" | "error",
@@ -356,6 +474,16 @@ export default class WebMcpTool extends Element {
 			Log.error(message, detailsText, LOG_COMPONENT);
 		}
 	}
+}
+
+function errorMessage(error: unknown): string {
+	if (error instanceof Error) {
+		return error.message;
+	}
+	if (typeof error === "string") {
+		return error;
+	}
+	return "registerTool failed";
 }
 
 function safeJson(value: unknown): string {

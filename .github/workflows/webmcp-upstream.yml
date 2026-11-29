@@ -1,7 +1,8 @@
 # Watch upstream WebMCP signals and open a GitHub Issue when the snapshot drifts.
 #
-# Sources: Chrome Status API, webmachinelearning/webmcp commits, Chrome blog Atom feed.
+# Sources: Chrome Status API, webmachinelearning/webmcp latest commit, Chrome blog Atom feed.
 # Advances docs/webmcp-upstream-snapshot.json on main so the next run only fires on new drift.
+# Not an IDL / types-package diff — see docs/webmcp-changes.md for absorbed API changes.
 
 name: WebMCP upstream watch
 

@@ -18,7 +18,7 @@ function installFakeModelContext(): void {
 	aborted = [];
 	originalModelContext = document.modelContext;
 
-	// Cast: fake only implements the ModelContext surface WebMcpTool exercises.
+	// Cast via unknown: fake only implements the ModelContext surface WebMcpTool exercises.
 	const fakeContext = {
 		async registerTool(tool: ModelContextTool, options?: ModelContextRegisterToolOptions) {
 			registers.push({ tool, options });
@@ -27,6 +27,10 @@ function installFakeModelContext(): void {
 					aborted.push(tool.name);
 				});
 			}
+		},
+		waitForToolsUntil(_promise: Promise<unknown>) {
+			void _promise;
+			/* no-op — WebMcpTool gates registration with this on Chrome 160+ */
 		},
 		async getTools() {
 			return registers
@@ -57,7 +61,7 @@ function installFakeModelContext(): void {
 		dispatchEvent() {
 			return false;
 		},
-	} as ModelContext;
+	} as unknown as ModelContext;
 
 	Object.defineProperty(document, "modelContext", {
 		configurable: true,
@@ -89,12 +93,24 @@ QUnit.test("registers when enabled with name + description", async (assert) => {
 		name: "add_item",
 		description: "Add an item",
 		inputSchema: { type: "object" },
-		execute: async () => "ok",
+		outputSchema: {
+			type: "object",
+			properties: { ok: { type: "boolean" } },
+			required: ["ok"],
+		},
+		consequentialHint: true,
+		execute: async () => ({ ok: true }),
 	});
 
 	await waitFor(() => registers.length === 1);
 	assert.strictEqual(registers.length, 1);
 	assert.strictEqual(registers[0].tool.name, "add_item");
+	assert.deepEqual(registers[0].tool.outputSchema, {
+		type: "object",
+		properties: { ok: { type: "boolean" } },
+		required: ["ok"],
+	});
+	assert.strictEqual(registers[0].tool.annotations?.consequentialHint, true);
 	assert.ok(registers[0].options?.signal, "AbortSignal passed");
 	assert.strictEqual(tool.isRegistered(), true);
 	tool.destroy();
