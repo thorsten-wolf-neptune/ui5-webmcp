@@ -46,6 +46,12 @@ npm i ui5-webmcp@latest   # stable
 npm i ui5-webmcp@next     # pre-release
 ```
 
+Prove a registry install resolves as UI5 library `ui5.webmcp`:
+
+```bash
+cd examples/npm-consumer && npm install && npm run prove
+```
+
 Public npm — no auth. No install lifecycle scripts (`ignore-scripts=true` is safe). The package includes a consumer `ui5.yaml`, so UI5 CLI resolves `ui5.webmcp` from `node_modules` like any other reuse library. Embed it in a standalone build with `builder.settings.includeDependency: [ui5.webmcp]`.
 
 Hard dependency is **`sap.ui.core` only**; demos also load `sap.m`. For TypeScript, add [`webmcp-types`](https://www.npmjs.com/package/webmcp-types) (`^0.2.1`) to your project’s `types` / `typeRoots`.

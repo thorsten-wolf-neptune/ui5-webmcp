@@ -140,7 +140,7 @@ Do this **before** the first real publish. npm expires unused trusted-publisher 
    - Environment name **`pre-release`** (GitHub branch **`next`** → npm dist-tag **`next`**)
    - Env names must match `environment:` in `.github/workflows/publish.yml`.
 4. Ensure the GitHub repo is **public** so npm provenance is generated automatically.
-5. After the first green OIDC publish: Publishing access → prefer disallow long-lived tokens; revoke any bootstrap token.
+5. After the first successful OIDC publish: revoke any classic npm access tokens used for bootstrap, and set package Publishing access to disallow long-lived tokens (OIDC Trusted Publisher only). Do not store `NPM_TOKEN` in GitHub Actions secrets.
 
 ---
 
@@ -155,9 +155,14 @@ Runtime `dependencies` is currently empty (UI5 library; consumers bring OpenUI5)
 
 ---
 
+## What is not published
+
+Root `package.json` `files` is an allow-list. `npm pack` / publish never include `examples/`, `src/`, `test/`, workflows, or other repo tooling. Library build (`ui5 build --config ui5-dev.yaml`) only compiles `src/` → `dist/`. Samples under `examples/` stay in the repository; they are not package contents.
+
 ## Consumers
 
 - Install stable: `npm i ui5-webmcp@latest` (or a pinned version).
 - Install pre-release: `npm i ui5-webmcp@next`.
 - Declare the library in the app `manifest.json` / `ui5.yaml` like any reuse lib (`ui5.webmcp`). For standalone app builds that must embed the lib, add `builder.settings.includeDependency: [ui5.webmcp]`.
 - Types: package `"types"` → `dist/index.d.ts`. Optional peer: `webmcp-types`.
+- Local proof: `examples/npm-consumer` pins `"ui5-webmcp": "next"` so each install follows the current `next` dist-tag.
