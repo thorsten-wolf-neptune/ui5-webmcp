@@ -11,7 +11,7 @@ How dependency updates and releases are automated in this repo.
 | **Open a PR** | CI runs: PR-title check + type-check + UI5 build + ESLint + UI5 linter + QUnit. If the PR targets `main`, the **stable-release deps guard** also runs. Use [Conventional Commits](COMMITS.md). |
 | **Merge to `next`** | **Publish package** workflow runs: **semantic-release** publishes a new pre-release (e.g. `1.0.0-next.1`) to dist-tag **next**, only if there are release-worthy commits since the last tag. |
 | **Merge to `main`** | **Publish package** workflow runs (GitHub Environment `production`). Semantic-release publishes the stable version (e.g. `1.0.0`) to dist-tag **latest**, then back-merges into `next`. |
-| **Result** | New version on npmjs (`ui5-webmcp`) + **GitHub Release** notes (automatic). No in-repo `CHANGELOG.md` commit and **no GitHub/npm PATs** — OIDC + `GITHUB_TOKEN` only. |
+| **Result** | New version on npmjs (`ui5-webmcp`) + **GitHub Release** notes (automatic). No in-repo `CHANGELOG.md` commit and **no GitHub/npm PATs** — OIDC + `GITHUB_TOKEN` only. Related PRs get a **`released on @next`** / **`released`** label. A success **comment** is posted only for stable (`main` → `latest`) so pre-releases do not spam the same PR twice when promoted. |
 
 **To release:** Write conventional commits → open PR → merge. No manual version bump or `npm publish`.
 

@@ -16,9 +16,12 @@
     [
       "@semantic-release/github",
       {
-        "failComment": false,
-        "failTitle": false,
-        "successComment": false
+        "failCommentCondition": false,
+        "successComment": "Included in **${nextRelease.gitTag}** (npm dist-tag `${nextRelease.channel || 'latest'}`).\n\n${releases.filter((r) => r.url).map((r) => r.url).join('\\n')}",
+        "successCommentCondition": "<% return !branch.prerelease && !!issue.pull_request; %>",
+        "releasedLabels": [
+          "released<%= nextRelease.channel ? ` on @${nextRelease.channel}` : '' %>"
+        ]
       }
     ]
   ]

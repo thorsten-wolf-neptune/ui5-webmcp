@@ -433,11 +433,14 @@ export default class WebMcpTool extends Element {
 		}
 		this._debugLog("info", `Executing tool "${name}"`, input);
 		try {
-			const result = await Promise.resolve(fn.call(this, input, options));
+			// `.call` is typed as `any` in lib.es5; narrow before assign.
+			const result: unknown = await Promise.resolve(
+				fn.call(this, input, options) as unknown
+			);
 			this._debugLog("info", `Executed tool "${name}"`, { input, result });
 			this.fireExecuted({ input, result });
 			return result;
-		} catch (error) {
+		} catch (error: unknown) {
 			this._debugLog("error", `Execute failed for "${name}"`, {
 				input,
 				error,

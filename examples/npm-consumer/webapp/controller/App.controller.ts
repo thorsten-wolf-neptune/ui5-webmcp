@@ -90,8 +90,13 @@ export default class App extends Controller {
 			description:
 				"Add a todo using the same fields as the form (text, urgent, priority). Prefer this over inventing free-form shapes.",
 			inputSchema,
-			execute: async (input, { signal } = {}) => {
-				void signal; // cancel in-flight work when the agent aborts
+			// Annotate params: until npm ships WebMcpExecuteFn on
+			// $WebMcpToolSettings, the generator types `execute` as Function.
+			execute: async (
+				input: object,
+				options?: { signal?: AbortSignal }
+			) => {
+				void options?.signal; // cancel in-flight work when the agent aborts
 				const values = input as Partial<TodoItem>;
 				WebMcp.applyValuesToFields(fields, values as Record<string, unknown>);
 				const item = this._readDraft();
@@ -130,7 +135,7 @@ export default class App extends Controller {
 				required: ["text"],
 				additionalProperties: false
 			},
-			execute: async (input) => {
+			execute: async (input: object) => {
 				const text = String((input as { text?: string }).text ?? "").trim();
 				const before = this._todos().length;
 				this._model.setProperty(
