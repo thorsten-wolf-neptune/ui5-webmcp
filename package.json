@@ -33,7 +33,7 @@
     "node": ">=24.11.1"
   },
   "peerDependencies": {
-    "webmcp-types": "^0.2.0"
+    "webmcp-types": "^0.2.1"
   },
   "peerDependenciesMeta": {
     "webmcp-types": {
@@ -62,7 +62,6 @@
   },
   "allowScripts": {
     "puppeteer": true,
-    "ui5-tooling-modules": true,
     "ui5-tooling-transpile": true
   },
   "devDependencies": {
@@ -74,7 +73,6 @@
     "@ui5/cli": "^4.1.0",
     "@ui5/linter": "^1.23.10",
     "@ui5/ts-interface-generator": "^0.12.0",
-    "cors": "^2.8.6",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",
     "puppeteer": "^25.18.1",
@@ -83,8 +81,7 @@
     "typescript-eslint": "^8.74.0",
     "ui5-middleware-livereload": "^3.4.0",
     "ui5-test-runner": "^6.1.1",
-    "ui5-tooling-modules": "^3.43.2",
     "ui5-tooling-transpile": "^3.14.1",
-    "webmcp-types": "^0.2.0"
+    "webmcp-types": "^0.2.1"
   }
 }

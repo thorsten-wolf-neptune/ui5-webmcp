@@ -54,6 +54,27 @@ export default class WebMcp {
 	}
 
 	/**
+	 * Chrome 160+ / `webmcp-types` ≥ 0.2.1: tell agents tools are still registering.
+	 * No-op when the method is missing on older browsers. {@link WebMcpTool} calls
+	 * this around each `registerTool`; apps rarely need it directly.
+	 */
+	public static waitForToolsUntil(ready: Promise<unknown>): void {
+		const ctx = WebMcp.getModelContext();
+		if (!ctx || typeof ctx.waitForToolsUntil !== "function") {
+			return;
+		}
+		try {
+			const settled: Promise<void> = Promise.resolve(ready).then(
+				(): void => undefined,
+				(): void => undefined
+			);
+			ctx.waitForToolsUntil(settled);
+		} catch {
+			/* optional / older Chromium builds */
+		}
+	}
+
+	/**
 	 * Normalize `Tool.inputSchema` across Chrome versions.
 	 *
 	 * W3C PR #241 / Chrome 154.0.8014.0 briefly returned a JavaScript object (deep copy),

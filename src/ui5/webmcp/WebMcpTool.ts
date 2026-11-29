@@ -46,9 +46,22 @@ export default class WebMcpTool extends Element {
 			title: { type: "string", defaultValue: "" },
 			description: { type: "string", defaultValue: "" },
 			inputSchema: { type: "object", defaultValue: null },
+			/**
+			 * Optional JSON Schema for structured tool results (`webmcp-types` ≥ 0.2).
+			 * Omit for plain / free-form return values.
+			 */
+			outputSchema: { type: "object", defaultValue: null },
 			execute: { type: "function", defaultValue: null, bindable: false },
 			readOnlyHint: { type: "boolean", defaultValue: false },
 			untrustedContentHint: { type: "boolean", defaultValue: false },
+			/**
+			 * Significant / hard-to-reverse side effects (booking, payments, …).
+			 */
+			consequentialHint: { type: "boolean", defaultValue: false },
+			/**
+			 * Tool is meant for developer/debug tooling rather than end users.
+			 */
+			debuggingHint: { type: "boolean", defaultValue: false },
 			/**
 			 * Secure origins this tool is exposed to (cross-origin), e.g. `["https://partner.example"]`.
 			 */
@@ -146,6 +159,12 @@ export default class WebMcpTool extends Element {
 		return this;
 	}
 
+	public setOutputSchema(schema: JsonSchema | null): this {
+		this.setProperty("outputSchema", schema);
+		this._scheduleSync();
+		return this;
+	}
+
 	public setReadOnlyHint(hint: boolean): this {
 		this.setProperty("readOnlyHint", hint);
 		this._scheduleSync();
@@ -154,6 +173,18 @@ export default class WebMcpTool extends Element {
 
 	public setUntrustedContentHint(hint: boolean): this {
 		this.setProperty("untrustedContentHint", hint);
+		this._scheduleSync();
+		return this;
+	}
+
+	public setConsequentialHint(hint: boolean): this {
+		this.setProperty("consequentialHint", hint);
+		this._scheduleSync();
+		return this;
+	}
+
+	public setDebuggingHint(hint: boolean): this {
+		this.setProperty("debuggingHint", hint);
 		this._scheduleSync();
 		return this;
 	}
@@ -221,23 +252,34 @@ export default class WebMcpTool extends Element {
 
 		const title = this.getTitle();
 		const inputSchema = this.getInputSchema() as JsonSchema | null;
+		const outputSchema = this.getOutputSchema() as JsonSchema | null;
+		const annotations: ToolAnnotations = {
+			readOnlyHint: this.getReadOnlyHint(),
+			untrustedContentHint: this.getUntrustedContentHint(),
+		};
+		if (this.getConsequentialHint()) {
+			annotations.consequentialHint = true;
+		}
+		if (this.getDebuggingHint()) {
+			annotations.debugging = true;
+		}
 		const tool: ModelContextTool = {
 			name,
 			description,
 			execute: async (
 				input: object,
-				options?: ToolExecuteCallbackOptions
+				options: ToolExecuteCallbackOptions
 			) => this._invokeExecute(input, options),
-			annotations: {
-				readOnlyHint: this.getReadOnlyHint(),
-				untrustedContentHint: this.getUntrustedContentHint(),
-			},
+			annotations,
 		};
 		if (title) {
 			tool.title = title;
 		}
 		if (inputSchema) {
 			tool.inputSchema = inputSchema;
+		}
+		if (outputSchema) {
+			tool.outputSchema = outputSchema;
 		}
 
 		const options: ModelContextRegisterToolOptions = {
@@ -252,6 +294,13 @@ export default class WebMcpTool extends Element {
 		if (!modelContext) {
 			return;
 		}
+
+		// Chrome 160+: keep agents from snapshotting tools while registerTool is in flight.
+		let releaseToolsGate: (() => void) | undefined;
+		const gate = new Promise<void>((resolve) => {
+			releaseToolsGate = resolve;
+		});
+		WebMcp.waitForToolsUntil(gate);
 
 		this._debugLog("info", `Registering tool "${name}"…`);
 
@@ -303,6 +352,8 @@ export default class WebMcpTool extends Element {
 			} else {
 				this._debugLog("error", `Failed to register tool "${name}"`, error);
 			}
+		} finally {
+			releaseToolsGate?.();
 		}
 	}
 

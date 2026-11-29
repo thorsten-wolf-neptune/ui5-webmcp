@@ -81,8 +81,8 @@ After a stable release on `main`, the **`back-merge`** job merges `main` into `n
 | **Dependabot security updates** | Always target **main** (GitHub built-in) |
 | **Stable release** | Push to **main** → dist-tag **latest** |
 | **Pre-release** | Push to **next** → dist-tag **next** |
-| **CI gates** | `ts-typecheck` + `ui5 build` + ESLint + `@ui5/linter` + QUnit matrix (OpenUI5 **1.71 / 1.108 / 1.120 / current**) |
-| **Upstream watch** | Weekly WebMCP Chrome Status / spec / blog drift → Issue (`webmcp-upstream`) |
+| **CI gates** | `ts-typecheck` + `ui5 build` + ESLint + `@ui5/linter` + QUnit matrix (OpenUI5 **1.71 / 1.84 / 1.96 / 1.108 / 1.120 / 1.136 / 1.148**) |
+| **Upstream watch** | Weekly Chrome Status / spec / blog drift → Issue (`webmcp-upstream`); adaptations logged in `docs/webmcp-changes.md` |
 | **npm publish** | OIDC trusted publishing (`id-token: write`) — no npm PAT |
 
 ---

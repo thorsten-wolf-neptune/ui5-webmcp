@@ -307,10 +307,27 @@ function buildMarkdownReport(previous, current, changed) {
 	lines.push("");
 	lines.push("## Suggested follow-up");
 	lines.push("");
-	lines.push("- [ ] Skim Chrome Status / Intent links for API surface changes");
-	lines.push("- [ ] Diff spec commit vs our `types/webmcp.d.ts` and `WebMcpTool`");
-	lines.push("- [ ] Update README / playgrounds if behaviour or milestones changed");
-	lines.push("- [ ] Close this issue when reviewed (snapshot already advanced on `main`)");
+	lines.push(
+		"- [ ] Skim Chrome Status / Intent links for API surface changes"
+	);
+	lines.push(
+		"- [ ] Diff spec commit vs our `types/webmcp.d.ts` and `WebMcpTool`"
+	);
+	lines.push(
+		"- [ ] If the surface moved: append an entry to [`docs/webmcp-changes.md`](https://github.com/thorsten-wolf-neptune/ui5-webmcp/blob/main/docs/webmcp-changes.md) (template at top of that file)"
+	);
+	lines.push(
+		"- [ ] Update README / playgrounds if behaviour or milestones changed"
+	);
+	lines.push(
+		"- [ ] Close this issue when reviewed (snapshot already advanced on `main`)"
+	);
+	lines.push("");
+	lines.push("### What this check covers");
+	lines.push("");
+	lines.push(
+		"Chrome Status feature fields, latest `webmachinelearning/webmcp` commit, Chrome blog entries whose title/id mention WebMCP. It does **not** parse Chromium IDL or npm `webmcp-types` releases (Dependabot watches the package)."
+	);
 	lines.push("");
 	lines.push("---");
 	lines.push("_Opened by `.github/workflows/webmcp-upstream.yml`_");
