@@ -23,6 +23,8 @@ npm start
 
 http://localhost:8082 — open `App.controller.ts` in the editor and Cmd/Ctrl-click `WebMcpTool` / `schemaFromFields`.
 
+WebMCP `execute` is **async** (must return a `Promise`). Using `async (input, { signal }) => { … }` is normal. `@typescript-eslint/require-await` only complains when the body has no `await` yet — that is an ESLint style rule, not the WebMCP API. Until a release that exports `WebMcpExecuteFn` and narrows `$WebMcpToolSettings.execute`, npm `@next` may still hover as generic UI5 `Function` on the constructor settings object (`@ui5/ts-interface-generator` + `type: "function"` — UI5/typescript#406).
+
 ## Theme (Horizon)
 
 UI5 CLI only serves theme CSS for theme libraries listed under `framework.libraries` in `ui5.yaml`. For `data-sap-ui-theme="sap_horizon"` that means **`themelib_sap_horizon`** (same pattern as the [UI5 TypeScript helloworld](https://github.com/SAP-samples/ui5-typescript-helloworld) and SAP `ui5 add … themelib_sap_horizon` tutorials). Omit it and `/resources/.../themes/sap_horizon/library.css` returns HTML 404 — browser refuses the stylesheet (MIME `text/html`) and the app looks unthemed.

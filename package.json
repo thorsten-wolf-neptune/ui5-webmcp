@@ -43,8 +43,8 @@
   "scripts": {
     "publish:dryrun": "npm publish --dry-run",
     "clean": "node -e \"for (const d of ['dist','coverage','artifacts']) require('fs').rmSync(d,{recursive:true,force:true})\"",
-    "build": "ui5 build --config ui5-dev.yaml",
-    "build:ts-interfaces": "npx @ui5/ts-interface-generator",
+    "build": "ui5 build --config ui5-dev.yaml && node scripts/patch-webmcptool-gen-types.mjs",
+    "build:ts-interfaces": "npx @ui5/ts-interface-generator && node scripts/patch-webmcptool-gen-types.mjs",
     "start": "ui5 serve --config ui5-dev.yaml --port 8081 --open /test-resources/ui5/webmcp/index.html",
     "start:dist": "ui5 serve --config ui5-dist.yaml --port 8081 --open /test-resources/ui5/webmcp/index.html",
     "start:test": "ui5 serve --config ui5-dev.yaml --port 8090",

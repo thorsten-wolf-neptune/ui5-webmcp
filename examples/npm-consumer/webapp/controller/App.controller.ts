@@ -80,6 +80,9 @@ export default class App extends Controller {
 		// Jump-to-definition lands in node_modules/ui5-webmcp …/schemaFromFields.d.ts
 		const inputSchema = WebMcp.schemaFromFields(fields);
 
+		// WebMCP tool.execute is async (returns Promise). `async` here is correct.
+		// @typescript-eslint/require-await only nags when a body has no `await` yet
+		// (e.g. sync model updates). Real apps almost always `await fetch` / OData.
 		const addTool = new WebMcpTool({
 			debug: true,
 			name: "add_todo",
@@ -87,9 +90,9 @@ export default class App extends Controller {
 			description:
 				"Add a todo using the same fields as the form (text, urgent, priority). Prefer this over inventing free-form shapes.",
 			inputSchema,
-			execute: async (input: object) => {
+			execute: async (input, { signal } = {}) => {
+				void signal; // cancel in-flight work when the agent aborts
 				const values = input as Partial<TodoItem>;
-				// Round-trip agent args onto the form, then push into the list model
 				WebMcp.applyValuesToFields(fields, values as Record<string, unknown>);
 				const item = this._readDraft();
 				if (!item.text) {
@@ -127,14 +130,18 @@ export default class App extends Controller {
 				required: ["text"],
 				additionalProperties: false
 			},
-			execute: async (input: object) => {
+			execute: async (input) => {
 				const text = String((input as { text?: string }).text ?? "").trim();
 				const before = this._todos().length;
 				this._model.setProperty(
 					"/todos",
 					this._todos().filter((t) => t.text !== text)
 				);
-				return { ok: true, removed: before - this._todos().length, count: this._todos().length };
+				return {
+					ok: true,
+					removed: before - this._todos().length,
+					count: this._todos().length
+				};
 			}
 		});
 

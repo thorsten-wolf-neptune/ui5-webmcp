@@ -10,8 +10,13 @@ import WebMcp from "./WebMcp";
  * App `execute` handler. Chrome 153.0.8009.0+ always passes `{ signal }` as the
  * second argument (execution cancel — not the registerTool unregister signal).
  * One-argument handlers remain valid.
+ *
+ * Exported so consumers get IntelliSense beyond the generic `Function` that
+ * `@ui5/ts-interface-generator` emits for metadata `type: "function"`
+ * (see UI5/typescript#406; narrowed again in `WebMcpTool.gen.d.ts` via
+ * `scripts/patch-webmcptool-gen-types.mjs`).
  */
-type WebMcpExecuteFn = (
+export type WebMcpExecuteFn = (
 	input: object,
 	options?: ToolExecuteCallbackOptions
 ) => Promise<unknown>;

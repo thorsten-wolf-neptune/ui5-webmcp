@@ -18,7 +18,7 @@ declare module "./WebMcpTool" {
         Omit for plain / free-form return values.
          */
         outputSchema?: (object | null) | PropertyBindingInfo | `{${string}}`;
-        execute?: (Function | null) | PropertyBindingInfo | `{${string}}`;
+        execute?: (WebMcpExecuteFn | null) | PropertyBindingInfo | `{${string}}`;
         readOnlyHint?: boolean | PropertyBindingInfo | `{${string}}`;
         untrustedContentHint?: boolean | PropertyBindingInfo | `{${string}}`;
 
@@ -86,8 +86,8 @@ declare module "./WebMcpTool" {
         setOutputSchema(outputSchema: object | null): this;
 
         // property: execute
-        getExecute(): Function | null;
-        setExecute(execute: Function | null): this;
+        getExecute(): WebMcpExecuteFn | null;
+        setExecute(execute: WebMcpExecuteFn | null): this;
 
         // property: readOnlyHint
         getReadOnlyHint(): boolean;
